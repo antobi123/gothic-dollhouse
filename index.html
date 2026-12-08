@@ -663,7 +663,8 @@ const HOWTO=[
 function upHowto(){const n=HOWTO.length;if(pr('b')||pr('start')||(pr('a')&&ht===n-1)||(pr('left')&&ht===0)){state='title';SFX.sel();return}
   if(pr('left')||pr('up')){ht=(ht+n-1)%n;SFX.sel()}if(pr('right')||pr('down')||pr('a')){ht=(ht+1)%n;SFX.sel()}}
 function rHowto(){const [h,L]=HOWTO[ht];R(0,0,W,H,0);T('あそびかた',4,3,2);T(h,W/2+8,3,3,8,'center');T(`${ht+1}/${HOWTO.length}`,W-4,3,2,8,'right');R(0,14,W,1,1);
-  L.forEach((s,i)=>T(s,6,19+i*12,3));R(0,129,W,1,1);T(ht===HOWTO.length-1?'A／B　タイトルへ':'←→／A　ページ　B　もどる',W/2,133,1,8,'center')}
+  L.forEach((s,i)=>T(s,6,19+i*12,3));R(0,129,W,1,1);R(W/2,130,1,14,1); /* footer: left half goes back to the title, right half turns the page */
+  T('‹ もどる',6,133,2);T(ht===HOWTO.length-1?'タイトルへ ›':'つぎへ ›',W-6,133,2,8,'right')}
 /* name entry: a kana board like the old cartridges; the D-pad moves, A types, B erases, START decides */
 const KB=[['あいうえおかきくけこ','さしすせそたちつてと','なにぬねのはひふへほ','まみむめもやゆよらり','るれろわをんゃゅょっ','ぁぃぅぇぉー゛゜・　']];
 KB[1]=KB[0].map(r=>[...r].map(ch=>{const c=ch.charCodeAt(0);return c>=0x3041&&c<=0x3096?String.fromCharCode(c+0x60):ch}).join(''));
@@ -1101,6 +1102,7 @@ function tapAt(x,y){if(dlg||wipe)return false;const inR=(x0,y0,w,h)=>x>=x0&&x<x0
   if(state==='chapel'){if(at.pop){const P=POPS[at.pop.k];P.forEach((s,i)=>{if(inR(3,4+i*10,49,10))at.pop.i=i});return false}
     ATM.forEach((a,i)=>{if(inR(100,3+i*7,60,7))at.i=i});return false}
   if(state==='quit'){[0,1].forEach(i=>{if(inR(28,51+i*12,104,12))qsel=i});return false}
+  if(state==='howto'){if(inR(0,126,W/2,18)){state='title';SFX.sel();return true}return false} /* a tap anywhere else turns the page */
   if(state==='shop'){const sm=sh.k==='smith',TB=sm?3:2,tx=18+SHOPN[sh.k].length*8;
     for(let i=0;i<TB;i++)if(inR(tx+i*16-2,20,16,11)){if(sh.tab!==i){sh.tab=i;sh.i=0;SFX.sel()}sh.hi=null;return true}
     const L=shopRows(),top=Math.max(0,Math.min(sh.i-7,L.length-8));for(let j=0;j<Math.min(8,L.length);j++)if(inR(5,32+j*9,150,9)){sh.i=top+j;break}return false}
