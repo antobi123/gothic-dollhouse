@@ -1013,9 +1013,11 @@ function rGam(){TX=[];R(0,0,W,H,0);T('おまじない',4,2,3);T(`回避率 ${Mat
   save.gs.forEach((s,i)=>{const y=16+i*11,on=i===gm.r,G=s.g&&GAM[s.g];if(on)R(0,y-1,W,10,1);
     const k=j=>on&&gm.c===j?3:s.on?2:1;T(s.on?'●':'○',3,y,k(0));T(G?MARK[G.r]+G.n:'――――',13,y,k(1));T(ACTN[s.a],W-4,y,k(2),8,'right')});
   R(0,83,W,1,1);const s=save.gs[gm.r],pid=gm.pk>=0?[null,...save.gam][gm.pk]:s&&s.g,G=pid&&GAM[pid];
-  if(s){T(G?G.d:'条件なし',4,87,2);T('→ '+ACTN[s.a]+'：'+actD(s.a),4,98,2)}else T('おまじないを閉じる',4,87,2);
-  {const on=gm.r===6;if(on)R(0,107,W,10,1);if(on)spr('cur',4,110);T('もどる',13,108,on?3:2)}
-  T('タップ 決定　←→ 項目',4,119,1);T('迷宮では、このルールだけで戦う',4,130,1);
+  /* the chosen rule explained in its own frame, apart from the buttons */
+  box(2,86,156,29);if(s){T(G?G.d:'条件なし',7,89,2);T('→ '+ACTN[s.a]+'：'+actD(s.a),7,101,2)}else T('おまじないを閉じて戻る',7,95,2);
+  T('タップ：決定　←→：項目',W-4,118,1,8,'right');
+  {const on=gm.r===6;box(2,128,58,15);if(on){R(4,130,54,11,1);spr('cur',6,134)}T('もどる',15,131,on?3:2)} /* the way out: a button of its own, bottom left */
+  T('迷宮ではこの順で戦う',W-4,131,1,8,'right');
   if(gm.pk>=0){const L=[null,...save.gam],top=clamp(gm.pk-2,0,Math.max(0,L.length-5));clearTextIn(17,82);box(8,17,144,63);
     for(let j=0;j<Math.min(5,L.length);j++){const i=top+j,id=L[i],g2=id&&GAM[id],y=22+j*11,on=i===gm.pk;if(on)spr('cur',12,y+1);T(g2?MARK[g2.r]+g2.n:'（外す）',20,y,on?3:2)}}}
 function rAltar(){TX=[];box(2,18,156,124);T('おもちゃ箱を選ぶ',8,22,3);const cs=save.carts,n=cs.length+1,top=clamp(menu.i-5,0,Math.max(0,n-6));
@@ -1114,7 +1116,7 @@ function tapAt(x,y){if(dlg||wipe)return false;const inR=(x0,y0,w,h)=>x>=x0&&x<x0
   if(state==='inv'){if(inv.pop>=0){[0,1].forEach(i=>{if(inR(0,118+i*11,W,11))inv.pop=i});return false}
     for(let i=0;i<12;i++){const y=i<3?14+i*9:i<11?44+(i-3)*8:108;if(inR(0,y-1,W,i<3?9:8)){inv.i=i;break}}return false}
   if(state==='gam'){if(gm.pk>=0){const L=[null,...save.gam],top=clamp(gm.pk-2,0,Math.max(0,L.length-5));for(let j=0;j<Math.min(5,L.length);j++)if(inR(8,21+j*11,144,11)){gm.pk=top+j;break}return false}
-    for(let i=0;i<6;i++)if(inR(0,15+i*11,W,11)){gm.r=i;gm.c=x<12?0:x>110?2:1;return false}if(inR(0,106,W,11))gm.r=6;return false}
+    for(let i=0;i<6;i++)if(inR(0,15+i*11,W,11)){gm.r=i;gm.c=x<12?0:x>110?2:1;return false}if(inR(0,126,64,18))gm.r=6;return false}
   if(state==='name'){for(let r=0;r<6;r++)for(let c=0;c<10;c++)if(inR(10+c*14,41+r*12,14,12)){nm.y=r;nm.x=c;return false}
     [28,80,130].forEach((px,c)=>{if(inR(px-24,116,48,13)){nm.y=6;nm.x=c}});return false}
   if(state==='dun'&&room&&room.rx&&room.cleared&&room.pick==null){[0,1,2].forEach(i=>{if(inR(20,H-32+i*9,120,9))room.sel=i});return false}
