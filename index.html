@@ -530,7 +530,7 @@ function clearRun(){for(const d of drops){if(d.gone)continue;if(d.kind==='gam')g
 function goals(nd){const L=[],mc=run.mc||0,nc=mc>(save.bestC||0);if(nc)save.bestC=mc;
   L.push({s:`最大コンボ ${mc}`+(nc?'　記録更新！':''),k:nc?3:2});
   if(nd)L.push({s:`最深記録 更新！ 深${save.bestD}`,k:3});
-  const need=xpNeed(save.lv);L.push(save.xp>=need?{s:'宿屋でレベルアップできる！',k:3}:{s:`Lv${save.lv+1}まで 経験あと${need-save.xp}`,k:1});
+  const lv=save.lv||1,xp=save.xp||0,need=xpNeed(lv);L.push(xp>=need?{s:'宿屋でレベルアップできる！',k:3}:{s:`Lv${lv+1}まで 経験あと${need-xp}`,k:1});
   L.push({s:`図鑑 ${Object.keys(save.dex||{}).length}/${OWN.length}　最深 深${save.bestD||0}`,k:1});return L.slice(0,4)}
 function newCart(up=1){const o=rnd(5),c=[OWN[o].c],d=run.cart.d+up;if(Math.random()<.35)c.push(pick(Object.keys(CUR).filter(k=>!c.includes(k))));return{o,d,n:mkN(d),c}}
 /* for a box, rar says how much deeper it is than the one she opened */
