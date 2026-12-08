@@ -659,7 +659,7 @@ const HOWTO=[
   ['どうぐ',['魔法屋で買って、','おまじないの行動で使う。','いちご飴　体力を半分回復','金平糖　MPを全回復','帰りの羽　宝物を持ったまま','　屋根裏へ帰る','なければ次のルールへ。']],
   ['レベル',['おもちゃを倒すと経験値。','経験がたまったら','宿屋で休むとレベルアップ。','攻撃・体力・MPが増える。','','楽すぎる箱は経験値が少なく','手ごわい箱は経験値が多い。','倒れても経験値は残る。']],
   ['扉',['部屋のおもちゃを全部','倒すと、扉が開く。','自動で次の部屋へ進む。','部屋の数は箱しだい。','（5〜99部屋）','最後の部屋には','わがままなおもちゃ！','ときどき★レア部屋も。','10部屋ごとに踊り場。']],
-  ['宝物',['拾った宝物は保管され、','迷宮では使えない。','帰ったら、売るか','持ち帰るか選ぶ。','持ち帰れば装備できる。','倒れると、保管した','宝物はなくなる。','わがままなおもちゃは','宝物2つと深い箱を落とす。']]];
+  ['宝物',['拾った宝物は保管され、','迷宮では使えない。','帰ったら、まとめて鑑定し','売るか持ち帰るか選ぶ。','鑑定した物は装備できる。','倒れると、保管した','宝物はなくなる。','わがままなおもちゃは','宝物2つと深い箱を落とす。']]];
 function upHowto(){const n=HOWTO.length;if(pr('b')||pr('start')||(pr('a')&&ht===n-1)||(pr('left')&&ht===0)){state='title';SFX.sel();return}
   if(pr('left')||pr('up')){ht=(ht+n-1)%n;SFX.sel()}if(pr('right')||pr('down')||pr('a')){ht=(ht+1)%n;SFX.sel()}}
 function rHowto(){const [h,L]=HOWTO[ht];R(0,0,W,H,0);T('あそびかた',4,3,2);T(h,W/2+8,3,3,8,'center');T(`${ht+1}/${HOWTO.length}`,W-4,3,2,8,'right');R(0,14,W,1,1);
@@ -905,22 +905,26 @@ function upDun(){const doors=room.rx&&room.cleared&&room.pick==null;if(pr('start
   if(banner&&--banner.t<=0)banner=null}
 /* after a trip home she may sell this trip's treasure on the spot: all of it, a chosen few, or none */
 const resL=()=>run&&run.loot?run.loot:[];
-/* the pick list shows nine treasures at a time; the two buttons stay at the bottom */
-const pickTop=(L,e)=>Math.max(0,Math.min(Math.min(e.i,L.length-1)-8,L.length-9));
+/* the sorting list shows six treasures at a time; three buttons stay at the bottom: appraise all, mark all, done */
+const pickTop=(L,e)=>Math.max(0,Math.min(Math.min(e.i,L.length-1)-5,L.length-6)),RESB=['鑑定','全部','決定'];
+const resCost=L=>L.filter(it=>it.unk).reduce((s,it)=>s+apP(it),0);
 function upEnd(){endInfo.t++;if(endInfo.t<=40)return;const L=state==='clear'?resL():[];
   if(!L.length){if(pr('a')||pr('start')){SFX.sel();wipeTo(()=>goChapel(false))}return}
-  const e=endInfo;if(e.m==null){e.m=0;e.i=e.i||0;e.pk=new Set()}
-  /* what is not sold goes into the bag, so it must fit */
-  const sell=a=>{const keep=L.filter(it=>!a.includes(it)),free=8-save.bag.length;
-      if(keep.length>free){toastMsg(`かばんに入りきらない（あと${keep.length-free}個）`);if(e.m===0){e.m=1;e.i=0}return}
-      const v=a.reduce((s,it)=>s+sellP(it),0);save.ash+=v;save.bag.push(...keep);run.loot=[];
-      toastMsg(v?`ボタン +${v}`:'宝物を持ち帰った');if(v)SFX.zap();else SFX.pick();store();wipeTo(()=>goChapel(false))};
-  if(e.m===0){if(pr('up')){e.i=(e.i+2)%3;SFX.sel()}if(pr('down')){e.i=(e.i+1)%3;SFX.sel()}if(!pr('a'))return;
-    if(e.i===0)sell(L);else if(e.i===1){e.m=1;e.i=0;SFX.sel()}else sell([]);return}
-  const n=L.length+2;if(pr('up')){e.i=(e.i+n-1)%n;SFX.sel()}if(pr('down')){e.i=(e.i+1)%n;SFX.sel()}if(pr('b')){e.m=0;e.i=1;return}if(!pr('a'))return;
-  if(e.i<L.length){const it=L[e.i];if(e.pk.has(it))e.pk.delete(it);else e.pk.add(it);SFX.sel()}
-  else if(e.i===L.length){const a=L.filter(it=>e.pk.has(it));if(!a.length){toastMsg('売る宝物を選んでね');return}sell(a)}
-  else{e.m=0;e.i=1;SFX.sel()}}
+  const e=endInfo;if(e.m==null){e.m=0;e.i=0;e.pk=new Set()}
+  if(e.m===0){if(pr('a')||pr('start')){e.m=1;e.i=0;SFX.sel()}return} /* the summary first, then the sorting list */
+  /* one list: tap a treasure to switch it between sell and keep; what is kept goes into the bag, so it must fit */
+  const n=L.length+3,bi=e.i-L.length;
+  if(pr('up')){e.i=bi>0?L.length-1:(e.i+n-1)%n;SFX.sel()}if(pr('down')){e.i=bi>=0?0:e.i+1;SFX.sel()}
+  if(bi>=0&&(pr('left')||pr('right'))){e.i=L.length+(bi+(pr('left')?2:1))%3;SFX.sel()}
+  if(!pr('a'))return;
+  if(bi<0){const it=L[e.i];if(e.pk.has(it))e.pk.delete(it);else e.pk.add(it);SFX.sel();return}
+  if(bi===0){const u=L.filter(it=>it.unk),c=resCost(L);if(!u.length){toastMsg('もう全部鑑定した');return}if(save.ash<c){toastMsg(`ボタンが足りない（${c}個）`);return}
+    save.ash-=c;u.forEach(it=>it.unk=false);const best=Math.max(...u.map(it=>it.rar));if(best>=3)SFX.legend();else SFX.rare(Math.max(1,best));toastMsg(`${u.length}個 鑑定した`);return}
+  if(bi===1){const all=L.every(it=>e.pk.has(it));L.forEach(it=>all?e.pk.delete(it):e.pk.add(it));SFX.sel();return}
+  const a=L.filter(it=>e.pk.has(it)),keep=L.filter(it=>!e.pk.has(it)),free=8-save.bag.length;
+  if(keep.length>free){toastMsg(`かばんに入りきらない（あと${keep.length-free}個）`);return}
+  const v=a.reduce((s,it)=>s+sellP(it),0);save.ash+=v;save.bag.push(...keep);run.loot=[];
+  toastMsg(v?`ボタン +${v}`:'宝物を持ち帰った');if(v)SFX.zap();else SFX.pick();store();wipeTo(()=>goChapel(false))}
 function upFx(){for(const f of fx)f.t--;fx=fx.filter(f=>f.t>0);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.t--}parts=parts.filter(p=>p.t>0);for(const f of floats)f.t--;floats=floats.filter(f=>f.t>0)}
 function update(){tick++;if(invT>0)invT--;if(shake>0)shake--;if(toast&&--toast.t<=0)toast=null;
   if(wipe){wipe.t++;if(wipe.t===wipe.half)wipe.mid();if(wipe.t>=wipe.half*2)wipe=null}
@@ -1073,15 +1077,21 @@ function rDead(){const t=endInfo.t;if(deadImg)for(let y=0;y<H;y+=4){const o=Math
   const k=Math.min(.7,t/80);for(let y=0;y<H;y+=2)for(let x=(y>>1)%2;x<W;x+=2)if(Math.random()<k)R(x,y,1,1,0);
   box(16,44,128,62);endInfo.lines.forEach((s,i)=>T(s,W/2,50+i*11,i?2:3,8,'center'));if(t>40&&(tick>>4)%2)T('タップで屋根裏へ',W/2,112,3,8,'center',true)}
 function rClear(){const t=endInfo.t,L=resL(),e=endInfo;
-  if(t>40&&L.length&&e.m===1){R(0,0,W,H,0);const sel=L.filter(it=>e.pk.has(it)),sum=sel.reduce((s,it)=>s+sellP(it),0),free=8-save.bag.length,keep=L.length-sel.length;
-    T('売る宝物を選ぶ',4,2,3);T(`ボタン +${sum}`,W-4,2,3,8,'right');R(0,12,W,1,1);const top=pickTop(L,e);
-    L.slice(top,top+9).forEach((it,j)=>{const i=top+j,y=15+j*10,on=i===e.i;if(on)R(0,y-1,W,10,1);T(e.pk.has(it)?'●':'○',3,y,on?3:2);T(itN(it),13,y,on?3:2,7);T(sellP(it)+'個',W-4,y,on?3:2,8,'right')});
-    R(0,107,W,1,1);['決める（●売る・○持ち帰る）','もどる'].forEach((s,k)=>{const y=110+k*11,on=L.length+k===e.i;if(on){R(0,y-1,W,10,1);spr('cur',2,y+1)}T(s,10,y,on?3:2)});
-    T(`持ち帰る ${keep}個　かばんの空き ${free}`,4,133,keep>free?3:1);return}
+  if(t>40&&L.length&&e.m===1){R(0,0,W,H,0);const sel=L.filter(it=>e.pk.has(it)),sum=sel.reduce((s,it)=>s+sellP(it),0),free=8-save.bag.length,keep=L.length-sel.length,c=resCost(L);
+    T('宝物の整理',4,2,3);T(`ボタン ${save.ash}`,W-4,2,2,8,'right');R(0,12,W,1,1);const top=pickTop(L,e);
+    L.slice(top,top+6).forEach((it,j)=>{const i=top+j,y=15+j*11,on=i===e.i,s=e.pk.has(it);if(on)R(0,y-1,W,11,1);
+      T(itN(it),4,y,on?3:it.unk?1:2,7);T(s?`売る +${sellP(it)}`:'持ち帰る',W-4,y,s?3:on?2:1,7,'right')});
+    if(L.length>6){T(top>0?'▲':'',W/2,13,1,6,'center');T(top+6<L.length?'▼':'',W/2,78,1,6,'center')}
+    R(0,82,W,1,1);const it=e.i<L.length?L[e.i]:null;
+    if(it&&it.unk){T('まだ鑑定していない',4,85,2,7);T('「鑑定」で名前と力が分かる',4,95,1,7)}
+    else if(it){T(itemCmp(it),4,85,2,7);T(starTxt(itStars(it)).slice(0,itStars(it)),4,95,3,7);T(it.aff.map(affTxt).join(' '),W-4,95,1,7,'right')}
+    else T(['まとめて鑑定する'+(c?`（ボタン${c}）`:''),'全部「売る」に／全部もどす','売って、残りを持ち帰る'][e.i-L.length],4,85,2,7);
+    T(`売る${sel.length}個 +${sum}　持ち帰る${keep}個（空き${free}）`,4,105,keep>free?3:1,7);
+    RESB.forEach((s,k)=>{const x=3+k*52,on=L.length+k===e.i,dim=k===0&&!c;box(x,116,50,16);if(on)R(x+3,119,44,10,1);T(k===0&&c?`鑑定-${c}`:s,x+25,119,dim?1:on?3:2,7,'center')});
+    T('タップで 売る／持ち帰る を切り替え',W/2,135,1,6,'center');return}
   spr('sig',76,10,false,(tick>>3)%2);for(let k=0;k<4;k++){const a=tick*.05+k*1.571;R(80+Math.cos(a)*11,14+Math.sin(a)*11,1,1,3)}
   box(10,26,140,92);endInfo.lines.forEach((s,i)=>T(s,W/2,33+i*12,i?(i===5?1:2):3,8,'center'));
-  if(t>40&&L.length){const v=L.reduce((s,it)=>s+sellP(it),0),ei=e.i||0;clearTextIn(103,144);box(10,102,140,40);
-    [`全部売る（ボタン+${v}）`,'選んで売る','全部持ち帰る'].forEach((s,i)=>{const y=106+i*11,on=i===ei;if(on){R(13,y-1,134,10,1);spr('cur',15,y+1)}T(s,23,y,on?3:2)});return}
+  if(t>40&&L.length){if((tick>>4)%2)T('タップで宝物を整理',W/2,124,3,8,'center',true);return}
   if(t>40&&(tick>>4)%2)T('タップで屋根裏へ',W/2,124,3,8,'center',true)}
 function rDlg(){clearTextIn(H-46,H);box(2,H-44,W-4,42);const f=dlg.face,fx=f?39:8;
   if(f){const [cx,cy]=FACECROP[f],n=FACEPOR[f];R(6,H-40,28,34,0);g.save();g.beginPath();g.rect(6,H-40,28,34);g.clip();spr(n+'0',6-cx,H-40-cy,false,0,true);g.restore()}
@@ -1114,8 +1124,8 @@ function tapAt(x,y){if(dlg||wipe)return false;const inR=(x0,y0,w,h)=>x>=x0&&x<x0
   if(state==='altar'){if(menu.sub>=0){[0,1,2].forEach(i=>{if(inR(2,107+i*11,156,11))menu.sub=i});return false}
     const n=save.carts.length+1,top=clamp(menu.i-5,0,Math.max(0,n-6));for(let j=0;j<Math.min(6,n);j++)if(inR(5,34+j*11,150,11)){menu.i=top+j;break}return false}
   if(state==='clear'&&endInfo&&endInfo.t>40){const L=resL(),e=endInfo;if(!L.length)return false;
-    if(e.m===1){const top=pickTop(L,e);for(let j=0;j<Math.min(9,L.length-top);j++)if(inR(0,14+j*10,W,10))e.i=top+j;[0,1].forEach(k=>{if(inR(0,109+k*11,W,11))e.i=L.length+k});return false}
-    [0,1,2].forEach(i=>{if(inR(10,105+i*11,140,11))e.i=i});return false}
+    if(e.m===1){const top=pickTop(L,e);for(let j=0;j<Math.min(6,L.length-top);j++)if(inR(0,14+j*11,W,11))e.i=top+j;[0,1,2].forEach(k=>{if(inR(3+k*52,114,50,20))e.i=L.length+k});return false}
+    return false}
   if(state==='inv'){if(inv.pop>=0){[0,1].forEach(i=>{if(inR(0,118+i*11,W,11))inv.pop=i});return false}
     for(let i=0;i<12;i++){const y=i<3?14+i*9:i<11?44+(i-3)*8:108;if(inR(0,y-1,W,i<3?9:8)){inv.i=i;break}}return false}
   if(state==='gam'){if(gm.pk>=0){const L=[null,...save.gam],top=clamp(gm.pk-2,0,Math.max(0,L.length-5));for(let j=0;j<Math.min(5,L.length);j++)if(inR(8,21+j*11,144,11)){gm.pk=top+j;break}return false}
