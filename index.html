@@ -318,6 +318,10 @@ for(const k in HOME)def('h_'+k,HOME[k].split('|'));
 const tile=(n,x,y,flip=false)=>spr(room&&room.chapel&&SPR['h_'+n]?'h_'+n:'t_'+n,x,y,flip);
 const OVER={b:'skull',G:'grave',I:'pillar',o:'pot',r:'rubble',w:'web',D:'bars',E:'bars',O:'stairs'};
 function rTile(ch,r,c){const x=IX+c*TL,y=IY+r*TL;
+  if(ch==='W'){const T=room.t,isW=(rr,cc)=>rr<0||cc<0||rr>=room.nr||cc>=room.nc||T[rr][cc]==='W'; /* a wall inside the room: its face where floor lies in front, its top elsewhere */
+    if(!isW(r+1,c)){tile('wT',x,y);return}
+    R(x,y,TL,TL,1);for(let k=0;k<4;k++)R(x+((k*5+r*3)%13)+1,y+k*4+1,3,1,0);
+    if(!isW(r-1,c))R(x,y,TL,1,2);if(!isW(r,c-1))R(x,y,1,TL,2);if(!isW(r,c+1))R(x+TL-1,y,1,TL,2);return}
   if(ch==='c')tile('car'+(c%2),x,y);else if(ch==='f')tile('fl1',x,y);else tile((r*7+c*13)%11<7?'fl0':'fl2',x,y);
   if(ch==='p')tile('wat'+((tick>>5)%2),x,y);
   else if(STAND.has(ch))return; /* standing props are drawn with the characters, front to back */
@@ -371,21 +375,46 @@ const STORY=()=>[["わたしは"+NM()+"。","大きなドールハウスに住�
 /* normal rooms are one screen (9x6 cells); the boss room is four screens (19x14 cells) and the camera follows */
 /* each room picks a look: plain crypt, graveyard, pillared hall, flooded floor, a chapel with pews, or ruins; the rare rooms have fixed ones */
 const THEMES=['crypt','crypt','graves','pillars','flood','chapel','ruins'];
-function genRoom(boss,rare=null,big=false){const slow=run.cs.has('slow'),t=[],wide=boss||big,nc=wide?19:9,nr=wide?14:6,dr=wide?6:2;
+/* room shapes, made fresh for every room: the door on the left and the way out on the right are always joined, and floor she cannot reach is walled up */
+const SHAPES=['rect','rect','wide','tall','cave','cave','L','cells','corridor'];
+function layout(sh,wide){if(wide)return{nc:19,nr:14,dr:6,dr2:6,m:Array.from({length:14},()=>Array(19).fill(false))};
+  let nc=9,nr=6,dr=2,dr2=2,m;const G=()=>Array.from({length:nr},()=>Array(nc).fill(false));
+  if(sh==='wide'){nc=13+rnd(4);dr=rnd(nr-1);dr2=rnd(nr-1);m=G()}
+  else if(sh==='tall'){nr=9+rnd(3);dr=rnd(nr-1);dr2=rnd(nr-1);m=G()}
+  else if(sh==='L'){nc=12+rnd(3);nr=9;m=G();const top=Math.random()<.5,hc=nc>>1,hr=4;for(let r=0;r<nr;r++)for(let c=nc-hc;c<nc;c++)if(top?r<hr:r>=nr-hr)m[r][c]=true;dr=rnd(nr-1);dr2=top?hr+rnd(nr-hr-1):rnd(nr-hr-1)}
+  else if(sh==='cells'){nc=14;nr=8;m=G();for(const wc of[4,9]){const g=rnd(nr-1);for(let r=0;r<nr;r++)if(r!==g&&r!==g+1)m[r][wc]=true}dr=rnd(nr-1);dr2=rnd(nr-1)}
+  else if(sh==='corridor'){nc=16+rnd(3);nr=6;m=G();for(let c=0;c<nc;c++)m[0][c]=m[nr-1][c]=true;for(let k=0;k<4;k++){const c=1+rnd(nc-3),y=Math.random()<.5?0:nr-1;m[y][c]=m[y][c+1]=false}dr=1+rnd(3);dr2=1+rnd(3)}
+  else if(sh==='cave'){nc=13+rnd(4);nr=8+rnd(3);m=G().map(r=>r.map(()=>Math.random()<.45));
+    for(let it=0;it<4;it++)m=m.map((row,r)=>row.map((_,c)=>{let n=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){if(!i&&!j)continue;const rr=r+j,cc=c+i;n+=rr<0||cc<0||rr>=nr||cc>=nc||m[rr][cc]?1:0}return n>=5}));
+    dr=1+rnd(nr-3);dr2=1+rnd(nr-3)}
+  else m=G();
+  const open=(r,c)=>{if(r>=0&&r<nr&&c>=0&&c<nc)m[r][c]=false};
+  for(const k of[0,1]){open(dr+k,0);open(dr+k,1);open(dr2+k,nc-1);open(dr2+k,nc-2)}
+  const reach=()=>{const s=Array.from({length:nr},()=>Array(nc).fill(false)),q=[[dr,0]];s[dr][0]=true;
+    while(q.length){const[r,c]=q.pop();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const rr=r+a,cc=c+b;if(rr>=0&&cc>=0&&rr<nr&&cc<nc&&!s[rr][cc]&&!m[rr][cc]){s[rr][cc]=true;q.push([rr,cc])}}}return s};
+  let s=reach();
+  if(!s[dr2][nc-1]){const mc=2+rnd(nc-4);for(let c=0;c<=mc;c++){open(dr,c);open(dr+1,c)}for(let r=Math.min(dr,dr2);r<=Math.max(dr,dr2)+1;r++){open(r,mc);open(r,mc+1)}for(let c=mc;c<nc;c++){open(dr2,c);open(dr2+1,c)}s=reach()}
+  let fa=0;for(let r=0;r<nr;r++)for(let c=0;c<nc;c++){if(!s[r][c])m[r][c]=true;else fa++}
+  if(fa<30)return layout('rect',false);
+  return{nc,nr,dr,dr2,m}}
+/* the floor cell nearest the middle of the room: where rewards land when the middle is wall */
+const openSpot=()=>{let b={x:room.ww/2,y:IY+room.dr*TL+16},v=1e9;for(let r=0;r<room.nr;r++)for(let c=0;c<room.nc;c++)if(!SOLID.has(room.t[r][c])){const x=IX+c*TL+8,y=IY+r*TL+8,d=Math.hypot(x-room.ww/2,y-IY-room.nr*TL/2);if(d<v){v=d;b={x,y}}}return b};
+function genRoom(boss,rare=null,big=false){const slow=run.cs.has('slow'),t=[],wide=boss||big;
   const th=boss?'crypt':big?pick(['crypt','graves','ruins']):rare==='treasure'?'hall':rare==='box'?'pillars':rare==='elite'?'graves':pick(THEMES),dec=th==='ruins'?[.08,.2,.32]:[.06,.09,.11];
-  for(let r=0;r<nr;r++){t.push([]);for(let c=0;c<nc;c++){const v=Math.random();t[r].push(slow&&v<.12?'p':v<dec[0]?'f':v<dec[1]?'b':v<dec[2]?'r':'F')}}
-  if(Math.random()<.6)t[0][0]='w';if(Math.random()<.6)t[0][nc-1]='w';
+  const shp=wide||rare||['hall','chapel','pillars'].includes(th)?'rect':pick(SHAPES),S=layout(shp,wide),nc=S.nc,nr=S.nr,dr=S.dr;
+  for(let r=0;r<nr;r++){t.push([]);for(let c=0;c<nc;c++){const v=Math.random();t[r].push(S.m[r][c]?'W':slow&&v<.12?'p':v<dec[0]?'f':v<dec[1]?'b':v<dec[2]?'r':'F')}}
+  if(Math.random()<.6&&t[0][0]==='F')t[0][0]='w';if(Math.random()<.6&&t[0][nc-1]==='F')t[0][nc-1]='w';
   const isF=ch=>'Ffbpc'.includes(ch);
   if(!wide){const cor=r=>r>=dr&&r<=dr+1;
     if(th==='hall')for(let r=0;r<nr;r++)for(let c=0;c<nc;c++)t[r][c]='c';
     if(th==='chapel'){for(let c=0;c<nc;c++){t[dr][c]='c';t[dr+1][c]='c'}for(const r of[1,4])for(const c of[2,3,5,6])t[r][c]='P'}
     if(th==='pillars')for(const r of[1,4])for(const c of[2,6])t[r][c]='I';
-    if(th==='flood')for(let k=0;k<2;k++){const cr=rnd(nr),cc=2+rnd(nc-3);for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const r=cr+j,c=cc+i;if(r>=0&&r<nr&&c>=0&&c<nc&&!cor(r)&&Math.random()<.8)t[r][c]='p'}}}
+    if(th==='flood')for(let k=0;k<2;k++){const cr=rnd(nr),cc=2+rnd(nc-3);for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const r=cr+j,c=cc+i;if(r>=0&&r<nr&&c>=0&&c<nc&&!cor(r)&&t[r][c]!=='W'&&Math.random()<.8)t[r][c]='p'}}}
   if(wide){for(const [c,r] of[[4,3],[14,3],[4,10],[14,10],[9,2],[9,11],[1,1],[17,12]])t[r][c]='I';
     for(let k=0;k<6;k++){const c=1+rnd(nc-2),r=1+rnd(nr-2);if(t[r][c]==='F'&&Math.abs(r-dr)>2)t[r][c]=pick('GGo')}}
   else{let n=th==='graves'?4+rnd(3):th==='chapel'||th==='pillars'||th==='hall'?rnd(2):2+rnd(3);for(let k=0;k<300&&n>0;k++){const c=1+rnd(nc-2),r=1+rnd(nr-2);if(r>=dr&&r<=dr+1)continue; /* the door rows are the corridor */let ok=true;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(!isF(t[r+j][c+i]))ok=false;if(!ok)continue;
     t[r][c]=th==='graves'?(Math.random()<.8?'G':'o'):th==='hall'?'o':Math.random()<.5?'G':Math.random()<.75?'I':'o';n--}}
-  return mkRoom(nc,nr,{t,boss,big,dr,dl:'E',drt:boss?null:'D',rx:boss?null:[[dr,dr+1]],pick:0,sel:0,cleared:false,exit:null,th,rare,pal:pick(['norm','norm','sepia','ice','dusk','rose'])})}
+  return mkRoom(nc,nr,{t,boss,big,dr,dl:'E',drt:boss?null:'D',rx:boss?null:[[S.dr2,S.dr2+1]],shp,fa:t.flat().filter(ch=>!SOLID.has(ch)).length,pick:0,sel:0,cleared:false,exit:null,th,rare,pal:pick(['norm','norm','sepia','ice','dusk','rose'])})}
 
 /* ---------- flow ---------- */
 function goChapel(intro){ensureGam();palName='norm';room=null;resetFx();const fromRun=!!run;run=null;
@@ -436,7 +465,7 @@ function enterRoom(i,df=1){run.idx=i;run.diff=df;const boss=i===run.n-1,d=run.ca
     if(big){/* the great hall: a crowd of toys, and more keep pouring in */
       room.pool=pool;room.pend=8+2*tier+Math.min(10,d);room.wt=120;
       for(let k=0,m=10+tier*2;k<m;k++)spawnFoe(pick(pool));banner={txt:'大広間　おもちゃがいっぱい！',t:110};SFX.boss();return}
-    for(let k=0;k<n;k++){const f=spawnFoe(tier===2&&k===0&&Math.random()<.5?'pillar':pick(pool),undefined,undefined,rare==='treasure');if(rare==='elite')f.hp=f.mh=Math.round(f.hp*1.6)}
+    for(let k=0,m=Math.min(14,Math.round(n*clamp((room.fa||54)/54,1,1.5)));k<m;k++){const f=spawnFoe( /* bigger rooms hold more toys */tier===2&&k===0&&Math.random()<.5?'pillar':pick(pool),undefined,undefined,rare==='treasure');if(rare==='elite')f.hp=f.mh=Math.round(f.hp*1.6)}
     if(rare){banner={txt:RAREN[rare],t:110};SFX.rare(3)}else if(i>0)banner={txt:'ROOM '+(i+1),t:60}}}
 function spawnFoe(ty,x,y,small){const b=ET[ty],d=run.cart.d;let hp=Math.round(b.hp*(1+1.1*(d-1))*DIF.hp[dfi()]*(1+.012*run.idx));if(small)hp=Math.ceil(hp/2);
   const e={ty,x:0,y:0,w:b.w,h:b.h,hp,mh:hp,dmg:b.dmg+Math.round((d-1)*.8)+DIF.dmg[dfi()]+Math.floor(run.idx/30),spd:b.spd,fly:!!b.fly,cd:60+rnd(90),wind:0,atkT:0,lx:0,ly:0,rage:0,fl:0,kb:null,an:rnd(60),small:!!small};
@@ -453,7 +482,7 @@ function clearRun(){for(const d of drops){if(d.gone)continue;if(d.kind==='gam')g
 function newCart(up=1){const o=rnd(5),c=[OWN[o].c],d=run.cart.d+up;if(Math.random()<.35)c.push(pick(Object.keys(CUR).filter(k=>!c.includes(k))));return{o,d,n:mkN(d),c}}
 /* for a box, rar says how much deeper it is than the one she opened */
 function dropItem(x,y,rar=null,kind='item',sl=null){let it;if(kind==='cart')it=newCart(rar??1);else{const slot=sl||(run.cs.has('slow')&&Math.random()<.5?'armor':null);it=genItem(run.cart.d,run.rb+DIF.rb[dfi()],slot,rar);it.run=true}
-  if(SOLID.has(tileAt(x,y))){x=room.ww/2;y=IY+room.dr*TL+16}
+  if(SOLID.has(tileAt(x,y))){const o=openSpot();x=o.x;y=o.y}
   drops.push({x:x-4,y:y-4,z:0,vy:-1.6,kind,it,t:0});
   if(kind==='item'&&it.rar===3){invT=8;SFX.legend()}else if(kind==='item'&&it.rar>0)SFX.rare(it.rar)}
 /* the toys' lords used to keep furniture; the attic has no furniture now, so they keep only treasure, a box and a gambit */
@@ -643,7 +672,7 @@ function think(){for(let i=0;i<save.gs.length;i++){const s=save.gs[i];if(!s.on||
     if(room.exit)return goTo(room.exit.x+4,room.exit.y+4,1);if(room.cleared&&!room.boss&&room.pick!=null){const [a,b]=room.rx[room.pick];return goTo(room.ww+8,IY+(a+b+1)/2*TL,1)}}
   return{dx:0,dy:0}}
 function dropGam(x,y,r){const ids=Object.keys(GAM).filter(k=>GAM[k].r===r),un=ids.filter(k=>!save.gam.includes(k)),id=pick(un.length&&Math.random()<.75?un:ids);
-  if(SOLID.has(tileAt(x,y))){x=room.ww/2;y=IY+room.dr*TL+16}
+  if(SOLID.has(tileAt(x,y))){const o=openSpot();x=o.x;y=o.y}
   drops.push({x:x-4,y:y-4,z:0,vy:-1.6,kind:'gam',it:{g:id,r},t:0});SFX.rare(r)}
 function gainGam(it){const G=GAM[it.g];if(save.gam.includes(it.g)){const v=it.r===3?15:6;save.ash+=v;toastMsg(`知っている型　ボタン+${v}`)}else{save.gam.push(it.g);toastMsg(`おまじない「${G.n}」`)}SFX.rare(it.r);store()}
 
