@@ -1031,7 +1031,7 @@ function upEnd(){endInfo.t++;if(endInfo.t<=40)return;const L=state==='clear'?res
     /* home, or straight on to the next box (the sister still asks about the record first) */
     if(e.b==null)e.b=0;if(['left','right','up','down'].some(pr)){e.b^=1;SFX.sel()}if(!(pr('a')||pr('start')))return;SFX.sel();
     if(e.b===0)wipeTo(()=>goChapel(false));
-    else wipeTo(()=>{goChapel(false);if(unsaved()){at.i=ATM.findIndex(a=>a[0]==='maze');at.pop={k:'warn',i:0};say([['まだ冒険を','記録していないわ。','先に記録していかない？']],null,'church')}else{state='altar';menu={i:0,sub:-1}}});return}
+    else wipeTo(()=>{goChapel(false);state='altar';menu={i:0,sub:-1}});return}
   const e=endInfo;if(e.m==null){e.m=0;e.i=0;e.pk=new Set()}
   if(e.m===0){if(pr('a')||pr('start')){e.m=1;e.i=0;SFX.sel()}return} /* the summary first, then the sorting list */
   /* one list: tap a treasure to switch it between sell and keep; what is kept goes into the bag, so it must fit */
