@@ -394,9 +394,9 @@ function goChapel(intro){ensureGam();palName='norm';room=null;resetFx();const fr
 function tour(){const L=[
   ['church',[["ようこそ、"+NM()+"ちゃん。","わたしはシスター人形。","屋根裏を案内するわね。"],["ここは教会。","冒険の記録は","わたしにまかせて。"],["記録しないで帰ると、","前の記録にもどってしまうの。","忘れずに寄ってね。"]]],
   ['inn',[["こちらは宿屋のご主人。"],["迷宮でためた経験は、","宿屋で休むと","レベルになるのよ。"]]],
-  ['item',[["道具屋さん。","いちご飴や金平糖、","帰りの羽を売っているわ。"],["道具は、おまじないで","使いどころを決めるの。"]]],
+  ['item',[["鑑定屋さん。","迷宮で拾った宝物の","名前と力を見てくれるわ。"],["鑑定しないと、","宝物は装備できないの。"]]],
   ['smith',[["鍛冶屋さん。","武器や防具の売り買いと、","鍛えなおしをしてくれる。"],["いらない宝物は、","ここでボタンにかえてね。"]]],
-  ['mag',[["魔法屋の魔女さん。","ボタンと引きかえに、","まほうを教えてくれるわ。"],["レベルが上がるほど、","覚えられるまほうが","ふえていくの。"]]],
+  ['mag',[["魔法屋の魔女さん。","ボタンと引きかえに、","まほうを教えてくれるわ。"],["レベルが上がるほど、","覚えられるまほうが","ふえていくの。"],["いちご飴や金平糖、","帰りの羽もここで買えるわ。"],["道具は、おまじないで","使いどころを決めるの。"]]],
   ['coll',[["コレクション室の","猫耳の管理人さん。"],["見つけたおもちゃ箱は、","ここで図鑑に残るの。","いらない箱も引き取るわ。"]]],
   ['gam',[["おまじない屋さん。","戦い方の決まりごと、","おまじないを売っているわ。"],["どのお店も、","←→で「売る」にすると","買い取ってくれるのよ。"]]],
   ['prep',[["旅の準備では、","そうびとおまじないを","整えられるの。"]]],
@@ -653,10 +653,10 @@ let ht=0;
 const HOWTO=[
   ['おはなし',['ドールハウスの屋根裏が','わたしの家。','おもちゃ箱を開けると','おもちゃの迷宮へ行ける。','ボタンを集めて、','お店でおまじない、','道具、まほうを買おう。']],
   ['そうさ',['ぷにコンだけで遊べる。','ドラッグ：指の方へ動く','　（メニューも選べる）','タップ：決定','一覧の「もどる」で戻る','迷宮でタップ：メニュー','タイトルへは教会から','キーボード：矢印とZ、M音']],
-  ['屋根裏',['教会　冒険を記録する','宿屋　休んでレベルアップ','道具屋　鍛冶屋（売り買い・鍛える）','魔法屋　おまじない屋','旅の準備　そうびとおまじない','迷宮へ　おもちゃ箱を開ける','記録しないと、前の','記録にもどってしまう。']],
+  ['屋根裏',['教会　冒険を記録する','宿屋　休んでレベルアップ','鑑定屋　鍛冶屋（売り買い・鍛える）','魔法屋（魔法・道具）　おまじない屋','旅の準備　そうびとおまじない','迷宮へ　おもちゃ箱を開ける','記録しないと、前の','記録にもどってしまう。']],
   ['オート戦闘',['迷宮の戦いはオート。','おまじない（条件→行動）を','上から調べて動く。','付け替えは「旅の準備」で。','','ぷにコンを動かす間は','好きに歩いて割り込める。','回避はボタンなし。','回避率で自動でかわす。']],
   ['まほう',['魔法屋で覚えて、','おまじないの行動で使う。','ほのお　Lv1　火の玉','いやし　Lv3　体力3割回復','まもり　Lv4　防御アップ','いかずち　Lv6　周りに雷','MPは迷宮で少しずつ戻る。','足りないと次のルールへ。']],
-  ['どうぐ',['道具屋で買って、','おまじないの行動で使う。','いちご飴　体力を半分回復','金平糖　MPを全回復','帰りの羽　宝物を持ったまま','　屋根裏へ帰る','なければ次のルールへ。']],
+  ['どうぐ',['魔法屋で買って、','おまじないの行動で使う。','いちご飴　体力を半分回復','金平糖　MPを全回復','帰りの羽　宝物を持ったまま','　屋根裏へ帰る','なければ次のルールへ。']],
   ['レベル',['おもちゃを倒すと経験値。','経験がたまったら','宿屋で休むとレベルアップ。','攻撃・体力・MPが増える。','','楽すぎる箱は経験値が少なく','手ごわい箱は経験値が多い。','倒れても経験値は残る。']],
   ['扉',['部屋のおもちゃを全部','倒すと、扉が開く。','自動で次の部屋へ進む。','部屋の数は箱しだい。','（5〜99部屋）','最後の部屋には','わがままなおもちゃ！','ときどき★レア部屋も。','10部屋ごとに踊り場。']],
   ['宝物',['拾った宝物は保管され、','迷宮では使えない。','帰ったら、売るか','持ち帰るか選ぶ。','持ち帰れば装備できる。','倒れると、保管した','宝物はなくなる。','わがままなおもちゃは','宝物2つと深い箱を落とす。']]];
@@ -700,7 +700,7 @@ function rQuit(){box(28,48,104,48);['タイトルへもどる','つづける'].f
 /* the attic menu: the picture top left, the places on the right, her party line below */
 let at={i:0,pop:null};
 /* each place: its key, the name in the list, two lines of description */
-const ATM=[['church','教会','シスター人形に','冒険を記録してもらう'],['inn','宿屋','休んで、ためた経験で','レベルを上げる'],['item','道具屋','迷宮で使う道具を','ボタンで買う'],['smith','鍛冶屋','武器や防具の売り買い。','そうびを鍛えてもらう'],['mag','魔法屋','ボタンで','まほうを覚える'],['gam','おまじない屋','ボタンで','おまじないを買う'],['coll','コレクション','集めたおもちゃ箱を','ながめて整理する'],['prep','旅の準備','そうびと','おまじないを整える'],['maze','迷宮へ','おもちゃ箱を開けて','迷宮へ出かける']];
+const ATM=[['church','教会','シスター人形に','冒険を記録してもらう'],['inn','宿屋','休んで、ためた経験で','レベルを上げる'],['item','鑑定屋','迷宮の宝物を','ボタンで鑑定する'],['smith','鍛冶屋','武器や防具の売り買い。','そうびを鍛えてもらう'],['mag','魔法屋','まほうを覚えたり','迷宮の道具を買う'],['gam','おまじない屋','ボタンで','おまじないを買う'],['coll','コレクション','集めたおもちゃ箱を','ながめて整理する'],['prep','旅の準備','そうびと','おまじないを整える'],['maze','迷宮へ','おもちゃ箱を開けて','迷宮へ出かける']];
 const POPS={prep:['そうび','おまじない','やめる'],church:['記録する','話を聞く','タイトルへ','やめる'],warn:['記録する','そのまま','やめる']};
 function upChapel(){
   if(at.pop){const P=POPS[at.pop.k],n=P.length;if(pr('up')){at.pop.i=(at.pop.i+n-1)%n;SFX.sel()}if(pr('down')){at.pop.i=(at.pop.i+1)%n;SFX.sel()}
@@ -745,9 +745,11 @@ function rAttic(){R(0,0,W,H,0);box(0,0,100,70);spr('attic',3,3,false,0,true);
   if(at.pop){const P=POPS[at.pop.k];box(3,3,49,6+P.length*10);P.forEach((s,i)=>{const y=6+i*10,o=i===at.pop.i;if(o)spr('cur',7,y+1);T(s,13,y,o?3:2,7)})}}
 /* the shops: the merchant sells gambits, tools and spells for buttons */
 let sh={k:'gam',i:0,tab:0};
-const SHOPN={gam:'おまじない屋',item:'道具屋',mag:'魔法屋',smith:'鍛冶屋',coll:'コレクション'};
+const SHOPN={gam:'おまじない屋',item:'鑑定屋',mag:'魔法屋',smith:'鍛冶屋',coll:'コレクション'};
+/* each shop's tabs; the appraiser has just the one, the witch sells spells and tools */
+const TABS=k=>k==='smith'?['買う','売る','きたえる']:k==='coll'?['棚','図鑑','手放す']:k==='item'?['鑑定']:k==='mag'?['魔法','道具','売る']:['買う','売る'],sellTab=()=>sh.k==='mag'?2:1;
 /* each keeper greets her on the way in and thanks her after a sale: a small face and a line over the description */
-const SHOPFACE={item:['por_g',58,0,[['いらっしゃいませ。','迷宮のおともに、どうぞ。']],'まいどあり！'],smith:['por_s',56,0,[['おう、来たか。','鍛えるなら任せとけ。']],'いい買い物だ。'],
+const SHOPFACE={item:['por_g',58,0,[['いらっしゃいませ。','宝物を見せてください。']],'まいどあり！'],smith:['por_s',56,0,[['おう、来たか。','鍛えるなら任せとけ。']],'いい買い物だ。'],
   mag:['por_w',57,-3,[['ようこそ。','どの魔法を覚えていく？']],'きっと役に立つわ。'],gam:['por_o',56,0,[['水晶が言っているわ…','あなたに合うおまじないを。']],'おまじないが守ってくれる…'],
   coll:['por_c',58,1.5,[['いらっしゃい、にゃ。','箱たちを見ていくにゃ？']],'さみしくなるにゃ…']};
 const FACEPOR={church:'por_n',inn:'por_i',item:'por_g',smith:'por_s',mag:'por_w',gam:'por_o',coll:'por_c'};
@@ -775,18 +777,18 @@ function shopList(){if(sh.k==='coll'){const x=save.dex||{};
       d:`${boxSize(c)}箱　${cartN(c)}部屋`,d2:'いたずら '+c.c.map(k=>CUR[k].n).join('・')+(sh.tab===2&&save.carts.length<=1?'　最後の1箱':''),st:starTxt(boxStars(c))}))}
   if(sh.k==='smith'&&sh.tab===2)return fgList().map(it=>{const k=fgKey(it),j={atk:'攻',def:'防',luk:'運'}[k],mx=(it.fg||0)>=FGMAX,eq=save.equip[it.slot]===it;
     return{n:it.name,p:fgP(it),mx,st:starTxt(itStars(it)),d:mx?`${j}${it[k]}　これ以上は鍛えられない`:`${j}${it[k]} → ${j}${it[k]+fgGain(it)}`,d2:`${SLOTJ[SLOTS.indexOf(it.slot)]}　鍛え ${it.fg||0}/${FGMAX}${eq?'　装備中':''}`}});
-  if(sh.k==='smith'){const L=sh.tab===0?save.stock:save.bag;return L.map(it=>it.unk?{n:itN(it),p:sellP(it),d:'まだ鑑定していない',d2:'道具屋で鑑定すると高く売れる'}:({n:it.name,p:sh.tab===0?buyP(it):sellP(it),st:starTxt(itStars(it)),d:itemCmp(it),d2:it.aff.map(affTxt).join(' ')||'効果なし'}))}
-  if(sh.k==='item'&&sh.tab===2)return save.bag.filter(it=>it.unk).map(it=>({it,n:itN(it),p:apP(it),d:'鑑定すると、名前と力が分かる',d2:'鑑定した物は装備できる'}));
-  if(sh.tab===1){/* every shop buys back its own kind, at about half */
-    if(sh.k==='item')return Object.keys(ITEMS).filter(id=>save.items[id]>0).map(id=>{const t=ITEMS[id];return{id,n:t.n,p:Math.max(1,t.p>>1),mid:'持'+save.items[id],d:t.d,d2:'1つずつ売る'}});
-    if(sh.k==='mag')return save.spells.filter(id=>SPELLS[id]).map(id=>{const s=SPELLS[id],f=id==='fire';return{id,n:s.n,p:Math.max(1,s.p>>1),nos:f,mid:'Lv'+s.lv,d:`MP${s.mp}　${s.d}`,d2:f?'はじめの魔法は売れない':'売ると忘れてしまう'}});
+  if(sh.k==='smith'){const L=sh.tab===0?save.stock:save.bag;return L.map(it=>it.unk?{n:itN(it),p:sellP(it),d:'まだ鑑定していない',d2:'鑑定屋で鑑定すると高く売れる'}:({n:it.name,p:sh.tab===0?buyP(it):sellP(it),st:starTxt(itStars(it)),d:itemCmp(it),d2:it.aff.map(affTxt).join(' ')||'効果なし'}))}
+  if(sh.k==='item')return save.bag.filter(it=>it.unk).map(it=>({it,n:itN(it),p:apP(it),d:'鑑定すると、名前と力が分かる',d2:'鑑定した物は装備できる'}));
+  if(sh.k==='mag'&&sh.tab===1)return Object.keys(ITEMS).map(id=>{const t=ITEMS[id];return{id,n:t.n,p:t.p,mid:'持'+(save.items[id]||0),d:t.d,d2:'おまじないの行動で使う'}});
+  if(sh.tab===sellTab()){/* every shop buys back its own kind, at about half */
+    if(sh.k==='mag')return save.spells.filter(id=>SPELLS[id]).map(id=>{const s=SPELLS[id],f=id==='fire';return{id,n:s.n,p:Math.max(1,s.p>>1),nos:f,mid:'Lv'+s.lv,d:`MP${s.mp}　${s.d}`,d2:f?'はじめの魔法は売れない':'売ると忘れてしまう'}})
+      .concat(Object.keys(ITEMS).filter(id=>save.items[id]>0).map(id=>{const t=ITEMS[id];return{id,it2:1,n:t.n,p:Math.max(1,t.p>>1),mid:'持'+save.items[id],d:t.d,d2:'1つずつ売る'}}));
     return save.gam.filter(id=>GAM[id]).map(id=>{const G=GAM[id],u=save.gs.some(s=>s.g===id);return{id,n:MARK[G.r]+G.n,p:G.p?Math.max(1,G.p>>1):[0,4,8,15][G.r],nos:!G.p&&!G.r,mid:u?'使用中':'',d:G.d,d2:!G.p&&!G.r?'はじめの型は売れない':u?'売るとその行は空になる':''}})}
   if(sh.k==='gam')return SHOP.map(id=>{const G=GAM[id];return{id,n:MARK[G.r]+G.n,p:G.p,own:save.gam.includes(id),d:G.d}});
-  if(sh.k==='item')return Object.keys(ITEMS).map(id=>{const t=ITEMS[id];return{id,n:t.n,p:t.p,mid:'持'+(save.items[id]||0),d:t.d,d2:'おまじないの行動で使う'}});
   return Object.keys(SPELLS).map(id=>{const s=SPELLS[id];return{id,n:s.n,p:s.p,mid:'Lv'+s.lv,own:knows(id),d:`MP${s.mp}　${s.d}`,d2:!knows(id)&&save.lv<s.lv?`Lv${s.lv}から覚えられる`:''}})}
 const shopRows=()=>shopList().concat([{back:true,n:'もどる',d:'屋根裏へもどる'}]);
 function upShop(){if(sh.hi){const any=['a','b','up','down','left','right','start'].some(pr);if(tick-sh.hi.t>(sh.hi.g?240:120)||any){const g=sh.hi.g;sh.hi=null;if(g&&pr('a'))return}}
-  if(pr('left')||pr('right')){const m=sh.k==='smith'||sh.k==='coll'||sh.k==='item'?3:2;sh.tab=(sh.tab+(pr('left')?m-1:1))%m;sh.i=0;SFX.sel()}
+  if(pr('left')||pr('right')){const m=TABS(sh.k).length;if(m>1){sh.tab=(sh.tab+(pr('left')?m-1:1))%m;sh.i=0;SFX.sel()}}
   const L=shopRows(),n=L.length;sh.i=Math.min(sh.i,n-1);if(pr('up')){sh.i=(sh.i+n-1)%n;SFX.sel()}if(pr('down')){sh.i=(sh.i+1)%n;SFX.sel()}
   if(pr('b')||pr('start')){state='chapel';return}if(!pr('a'))return;const r=L[sh.i];if(r.back){state='chapel';SFX.sel();return}
   if(sh.k==='coll'){if(sh.tab===0){toastMsg('「迷宮へ」で開けられる');return}if(sh.tab===1)return;
@@ -796,21 +798,22 @@ function upShop(){if(sh.hi){const any=['a','b','up','down','left','right','start
   if(sh.k==='smith'){if(sh.tab===0){const it=save.stock[sh.i];if(save.bag.length>=8){toastMsg('かばんがいっぱい');return}if(save.ash<r.p){toastMsg(`ボタンが足りない（${r.p}個）`);return}
       save.ash-=r.p;save.stock.splice(sh.i,1);save.bag.push(it);toastMsg(`「${it.name}」を買った`);SFX.pick();thank()}
     else{const it=save.bag[sh.i];save.ash+=r.p;save.bag.splice(sh.i,1);toastMsg(`ボタン +${r.p}`);SFX.zap()}return}
-  if(sh.k==='item'&&sh.tab===2){const it=r.it;if(save.ash<r.p){toastMsg(`ボタンが足りない（${r.p}個）`);return}
+  if(sh.k==='item'){const it=r.it;if(save.ash<r.p){toastMsg(`ボタンが足りない（${r.p}個）`);return}
     save.ash-=r.p;it.unk=false;sh.i=0;toastMsg(it.name);if(it.rar>=3)SFX.legend();else SFX.rare(Math.max(1,it.rar));
     sh.hi={l:['鑑定できました！',it.name+'　'+starTxt(itStars(it)).slice(0,itStars(it))],t:tick,g:false};return}
-  if(sh.tab===1){if(r.nos){toastMsg('これは売れない');return}save.ash+=r.p;
-    if(sh.k==='item')save.items[r.id]--;
+  if(sh.tab===sellTab()){if(r.nos){toastMsg('これは売れない');return}save.ash+=r.p;
+    if(r.it2)save.items[r.id]--;
     else if(sh.k==='mag'){save.spells=save.spells.filter(k=>k!==r.id);save.gs.forEach(s=>{if(s.a===r.id)s.a='atk'})}
     else{save.gam=save.gam.filter(k=>k!==r.id);save.gs.forEach(s=>{if(s.g===r.id)s.g=null})}
     toastMsg(`ボタン +${r.p}`);SFX.zap();return}
   if(r.own){toastMsg('もう覚えている');return}
-  if(sh.k==='mag'&&save.lv<SPELLS[r.id].lv){toastMsg(`Lv${SPELLS[r.id].lv}になってから`);return}
-  if(sh.k==='item'&&(save.items[r.id]||0)>=9){toastMsg('9個までしか持てない');return}
+  const tool=sh.k==='mag'&&sh.tab===1;
+  if(sh.k==='mag'&&!tool&&save.lv<SPELLS[r.id].lv){toastMsg(`Lv${SPELLS[r.id].lv}になってから`);return}
+  if(tool&&(save.items[r.id]||0)>=9){toastMsg('9個までしか持てない');return}
   if(save.ash<r.p){toastMsg(`ボタンが足りない（${r.p}個）`);return}
   save.ash-=r.p;thank();
   if(sh.k==='gam'){save.gam.push(r.id);toastMsg(`「${GAM[r.id].n}」を覚えた`);SFX.rare(GAM[r.id].r+1)}
-  else if(sh.k==='item'){save.items[r.id]=(save.items[r.id]||0)+1;toastMsg(`「${r.n}」を買った`);SFX.pick()}
+  else if(tool){save.items[r.id]=(save.items[r.id]||0)+1;toastMsg(`「${r.n}」を買った`);SFX.pick()}
   else{save.spells.push(r.id);toastMsg(`まほう「${r.n}」を覚えた`);SFX.rare(2)}}
 /* gambit editor: six rules, each on/off + condition + action */
 let gm={r:0,c:1,pk:-1,back:'chapel'};
@@ -865,7 +868,7 @@ function upInv(){const n=12,it=invItem(inv.i);
   if(pr('select')){if(run)toastMsg('おまじないは屋根裏でだけ編集できる');else{store();openGam(inv.back)}return}
   if(pr('start')||pr('b')||(pr('a')&&inv.i===11)){state=inv.back;store();SFX.sel();return}
   if(pr('a')&&it&&run&&inv.i<11){toastMsg('迷宮では付け替えできない');return} /* equipment is fixed once the box is open */
-  if(pr('a')&&it&&inv.i>=3){if(it.unk){toastMsg('道具屋で鑑定してから装備できる');return}inv.pop=0;SFX.sel();return}
+  if(pr('a')&&it&&inv.i>=3){if(it.unk){toastMsg('鑑定屋で鑑定してから装備できる');return}inv.pop=0;SFX.sel();return}
   if(pr('a')&&it){if(inv.i<3){if(save.bag.length<8){save.bag.push(it);save.equip[SLOTS[inv.i]]=null}else toastMsg('かばんがいっぱい')}
     else{const bi=inv.i-3,old=save.equip[it.slot];save.equip[it.slot]=it;if(old)save.bag[bi]=old;else save.bag.splice(bi,1)}SFX.pick();refresh()}
 }
@@ -999,13 +1002,13 @@ function rWorld(){cam();g.save();g.beginPath();g.rect(0,TOP,W,H-TOP);g.clip();g.
       DIF.nm.forEach((s,i)=>{const y=H-31+i*9,on=i===room.sel;if(on)spr('cur',24,y+1);T(s,32,y,on?3:2);T(['弱い敵','いつもどおり','強い・レア↑'][i],134,y,on?3:1,8,'right')})}}
   /* no hint line at the bottom of the room: the screen stays clear */}
 function rShop(){TX=[];box(2,18,156,124);const L=shopRows(),sm=sh.k==='smith',co=sh.k==='coll';T(SHOPN[sh.k],8,22,3);if(!co)T(`ボタン ${save.ash}`,152,22,2,8,'right');
-  const TB=sm?['買う','売る','きたえる']:co?['棚','図鑑','手放す']:sh.k==='item'?['買う','売る','鑑定']:['買う','売る'],tx=18+SHOPN[sh.k].length*8;TB.forEach((s,i)=>T(s,tx+i*16,23,i===sh.tab?3:1,7));
+  const TB=TABS(sh.k),tx=18+SHOPN[sh.k].length*8;TB.forEach((s,i)=>T(s,tx+i*16,23,i===sh.tab?3:1,7));
   const top=Math.max(0,Math.min(sh.i-7,L.length-8));
-  L.slice(top,top+8).forEach((r,j)=>{const i=top+j,on=i===sh.i,y=33+j*9,k=r.own||r.mx||r.nos?(on?2:1):on?3:2;if(on){R(5,y-1,150,9,1);spr('cur',7,y+1)}T(r.n,14,y,k,7);if(r.back)return;if(r.mid)T(r.mid,116,y,k,8,'right');T(r.tx!==undefined?r.tx:r.own?'済':r.mx?'MAX':r.nos?'―':(sh.tab===1||co?'+':'')+r.p+'個',152,y,k,8,'right')});
+  L.slice(top,top+8).forEach((r,j)=>{const i=top+j,on=i===sh.i,y=33+j*9,k=r.own||r.mx||r.nos?(on?2:1):on?3:2;if(on){R(5,y-1,150,9,1);spr('cur',7,y+1)}T(r.n,14,y,k,7);if(r.back)return;if(r.mid)T(r.mid,116,y,k,8,'right');T(r.tx!==undefined?r.tx:r.own?'済':r.mx?'MAX':r.nos?'―':(sh.tab===sellTab()||co?'+':'')+r.p+'個',152,y,k,8,'right')});
   R(6,106,148,1,1);const r=L[sh.i];
-  if(!r.back||L.length>1){T(r.d,8,109,2);if(r.d2)T(r.d2,8,119,2)}else T(co?'まだ箱がない':sh.k==='item'&&sh.tab===2?'鑑定する物がない':sm&&sh.tab===0?'今日の品は売り切れ':sm&&sh.tab===2?'鍛える物がない':sm?'かばんは空っぽ':'売れる物がない',8,109,1);
+  if(!r.back||L.length>1){T(r.d,8,109,2);if(r.d2)T(r.d2,8,119,2)}else T(co?'まだ箱がない':sh.k==='item'?'鑑定する物がない':sm&&sh.tab===0?'今日の品は売り切れ':sm&&sh.tab===2?'鍛える物がない':sm?'かばんは空っぽ':'売れる物がない',8,109,1);
   /* the rarity stars take the hint line's left; the hint keeps its right */
-  if(r.st){T(r.st,8,130,3,7);T('←→ 切り替え',152,130,1,7,'right')}else T(co&&sh.tab<2?'←→ 切り替え':`タップ ${TB[sh.tab]}　←→ 切り替え`,8,130,1);
+  if(r.st){T(r.st,8,130,3,7);T('←→ 切り替え',152,130,1,7,'right')}else T(co&&sh.tab<2?'←→ 切り替え':`タップ ${sh.k==='mag'&&sh.tab<2?'買う':TB[sh.tab]}`+(TB.length>1?'　←→ 切り替え':''),8,130,1);
   if(sh.hi){const [n,,,]=SHOPFACE[sh.k],[cx,cy]=FACECROP[sh.k];clearTextIn(104,142);box(2,104,156,38);R(6,107,28,32,0);
     g.save();g.beginPath();g.rect(6,107,28,32);g.clip();spr(n+'0',6-cx,107-cy,false,0,true);g.restore();R(35,107,1,32,1);
     sh.hi.l.forEach((s,i)=>T(s,39,110+i*12,3))}}
@@ -1037,7 +1040,7 @@ function rInv(){TX=[];R(0,0,W,H,0);T('そうび',4,2,3);T(`攻${ST.atk} 防${ST.
   R(0,42,W,1,1);R(0,116,W,1,1);const it=invItem(inv.i);
   if(inv.i===11){T('とじる',4,118,2);return}
   if(!it){T('─',4,118,1);T('ドラッグで選んで　タップ',4,136,1);return}
-  if(it.unk){T('まだ鑑定していない',4,118,3);T('？'.repeat(10),W-4,119,1,6,'right');T('道具屋で鑑定すると装備できる',4,127,2);T('鑑定するまで中身は分からない',4,136,1);return}
+  if(it.unk){T('まだ鑑定していない',4,118,3);T('？'.repeat(10),W-4,119,1,6,'right');T('鑑定屋で鑑定すると装備できる',4,127,2);T('鑑定するまで中身は分からない',4,136,1);return}
   const eq=inv.i>=3?save.equip[it.slot]:null,cmp=(a,b)=>inv.i<3?'':` (${a-(b||0)>=0?'+':''}${a-(b||0)})`;
   const s=it.slot==='weapon'?`攻${it.atk}`+cmp(it.atk,eq&&eq.atk):it.slot==='armor'?`防${it.def}`+cmp(it.def,eq&&eq.def)+(it.hp?` HP+${it.hp}`:''):`運${it.luk}`+cmp(it.luk,eq&&eq.luk);
   T(s,4,118,3);T(starTxt(itStars(it)),W-4,119,3,6,'right');T(it.aff.map(affTxt).join(' ')||'効果なし',4,127,2);
@@ -1105,7 +1108,7 @@ function tapAt(x,y){if(dlg||wipe)return false;const inR=(x0,y0,w,h)=>x>=x0&&x<x0
     ATM.forEach((a,i)=>{if(inR(100,3+i*7,60,7))at.i=i});return false}
   if(state==='quit'){[0,1].forEach(i=>{if(inR(28,51+i*12,104,12))qsel=i});return false}
   if(state==='howto'){if(inR(0,126,W/2,18)){state='title';SFX.sel();return true}return false} /* a tap anywhere else turns the page */
-  if(state==='shop'){const sm=sh.k==='smith',TB=sm?3:2,tx=18+SHOPN[sh.k].length*8;
+  if(state==='shop'){const TB=TABS(sh.k).length,tx=18+SHOPN[sh.k].length*8;
     for(let i=0;i<TB;i++)if(inR(tx+i*16-2,20,16,11)){if(sh.tab!==i){sh.tab=i;sh.i=0;SFX.sel()}sh.hi=null;return true}
     const L=shopRows(),top=Math.max(0,Math.min(sh.i-7,L.length-8));for(let j=0;j<Math.min(8,L.length);j++)if(inR(5,32+j*9,150,9)){sh.i=top+j;break}return false}
   if(state==='altar'){if(menu.sub>=0){[0,1,2].forEach(i=>{if(inR(2,107+i*11,156,11))menu.sub=i});return false}
