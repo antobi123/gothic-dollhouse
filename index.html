@@ -524,7 +524,14 @@ function die(){deadImg=document.createElement('canvas');deadImg.width=W*2;deadIm
   [196,165,147,98].forEach((f,i)=>tone(f,.3,{type:'sawtooth',delay:i*.18,v:.05}))}
 function clearRun(){for(const d of drops){if(d.gone)continue;if(d.kind==='gam')gainGam(d.it);else if(d.kind==='cart'){addCart(d.it);run.got++}else{d.it.unk=true;run.loot.push(d.it)}}drops=[];
   const kept=run.loot.length;save.mem++;save.clears++;const ga=2+2*run.cart.d+Math.floor(run.n/3);save.ash+=ga;
-  endInfo={t:0,lines:['おもちゃ箱を閉じた','',`拾った宝物 ${kept}`,`見つけた箱 ${run.got}`,`ボタン +${ga}`,'（今日もいい冒険だった）']};state='clear';store();SFX.legend()}
+  const nd=run.cart.d>(save.bestD||0);if(nd)save.bestD=run.cart.d;
+  endInfo={t:0,lines:['おもちゃ箱を閉じた',{s:`宝物${kept}　箱${run.got}　ボタン+${ga}`,k:2},...goals(nd)]};state='clear';store();SFX.legend()}
+/* the summary's last lines: records she just broke, and what is close (a level, the box book, her deepest box) */
+function goals(nd){const L=[],mc=run.mc||0,nc=mc>(save.bestC||0);if(nc)save.bestC=mc;
+  L.push({s:`最大コンボ ${mc}`+(nc?'　記録更新！':''),k:nc?3:2});
+  if(nd)L.push({s:`最深記録 更新！ 深${save.bestD}`,k:3});
+  const need=xpNeed(save.lv);L.push(save.xp>=need?{s:'宿屋でレベルアップできる！',k:3}:{s:`Lv${save.lv+1}まで 経験あと${need-save.xp}`,k:1});
+  L.push({s:`図鑑 ${Object.keys(save.dex||{}).length}/${OWN.length}　最深 深${save.bestD||0}`,k:1});return L.slice(0,4)}
 function newCart(up=1){const o=rnd(5),c=[OWN[o].c],d=run.cart.d+up;if(Math.random()<.35)c.push(pick(Object.keys(CUR).filter(k=>!c.includes(k))));return{o,d,n:mkN(d),c}}
 /* for a box, rar says how much deeper it is than the one she opened */
 function dropItem(x,y,rar=null,kind='item',sl=null){let it;if(kind==='cart')it=newCart(rar??1);else{const slot=sl||(run.cs.has('slow')&&Math.random()<.5?'armor':null);it=genItem(run.cart.d,run.rb+DIF.rb[dfi()],slot,rar);it.run=true}
@@ -538,7 +545,7 @@ function pickup(d){if(d.kind==='gam'){d.gone=true;run.found.push('おまじな�
 
 /* ---------- combat ---------- */
 function shoot(x,y,vx,vy,dmg,k,own){shots.push({x,y,vx,vy,dmg,k,own,t:k==='chain'?36:180})}
-function hurt(d,src){if(pl.inv>0||pl.dg>0||state!=='dun')return;
+function hurt(d,src){if(pl.inv>0||pl.dg>0||state!=='dun')return;combo=0; /* a hit taken breaks the chain */
   /* evasion is automatic: a roll against her evasion rate turns the hit into a quick sidestep */
   if(Math.random()<ST.eva){const c=center(pl),a=src?Math.atan2(c.y-src.y,c.x-src.x):Math.random()*6.28;pl.dvx=Math.cos(a)*1.8;pl.dvy=Math.sin(a)*1.8;pl.dg=7;pl.inv=12;SFX.dodge();floats.push({x:pl.x+3,y:pl.y-2,s:'回避',t:30,k:3});return}
   d=Math.max(1,Math.round(d*(run.cs.has('exec')?2:1))-Math.floor((ST.def+(pl.guardT>0?6:0))/3));
@@ -548,7 +555,8 @@ function hurt(d,src){if(pl.inv>0||pl.dg>0||state!=='dun')return;
 function strike(e,base,proc=true){if(room)room.lh=tick;let d=base??ST.atk,crit=false;if(ST.pen&&pl.hp<=ST.mhp/4)d*=3;if(proc&&Math.random()<ST.crit){d*=2;crit=true}if(run.cs.has('exec'))d*=2;
   d=Math.max(1,Math.round(d*(.85+Math.random()*.3)));e.hp-=d;e.fl=8;
   const c=center(pl),ec=center(e),a=Math.atan2(ec.y-c.y,ec.x-c.x),kp=e.ty==='pillar'?0:e.ty==='boss'||e.ty==='knight'?.5:2;e.kb={x:Math.cos(a)*kp,y:Math.sin(a)*kp,t:6};
-  floats.push({x:ec.x,y:e.y-2,s:(crit?'!':'')+d,t:30,k:3});combo=tick-comboT<45?combo+1:0;comboT=tick;SFX.hit(crit,combo);if(crit)shake=4;if(base==null)hstop=crit?6:3; /* a tiny freeze on each blow makes it land */
+  floats.push({x:ec.x,y:e.y-2,s:(crit?'!':'')+d,t:30,k:3});combo=tick-comboT<60?combo+1:1;comboT=tick;SFX.hit(crit,combo);run.mc=Math.max(run.mc||0,combo);
+  if(combo%10===0){const b=Math.round(combo/10*(2+run.cart.d));gainXp(b);toastMsg(`${combo}コンボ！ ボーナス経験+${b}`,70);SFX.rare(2)} /* every ten hits in a row pays out */if(crit)shake=4;if(base==null)hstop=crit?6:3; /* a tiny freeze on each blow makes it land */
   if(ST.vamp){pl.va+=d*ST.vamp/100;while(pl.va>=1){pl.va--;heal(1)}}
   if(proc&&ST.bolt&&Math.random()<ST.bolt/100){const o=foes.filter(f=>f!==e&&!f.dead).sort((p,q)=>dist(center(p),ec)-dist(center(q),ec))[0];
     if(o&&dist(center(o),ec)<70){const oc=center(o);fx.push({k:'bolt',x1:ec.x,y1:ec.y,x2:oc.x,y2:oc.y,t:10});SFX.zap();strike(o,Math.ceil(ST.atk*.6),false)}}
@@ -561,7 +569,7 @@ function kill(e){if(e.dead)return;e.dead=true;const c=center(e);puff(c);SFX.kill
   gainXp((e.ty==='boss'?25*run.cart.d:Math.max(1,Math.round(ET[e.ty].hp/2*(1+.5*(run.cart.d-1))*(e.small?.3:1))))*xpMul());
   if(e.ty==='boss'){bossDown(e);return}
   if(run.cs.has('split')&&!e.small)for(const s of[-1,1]){const f=spawnFoe('slime',e.x,e.y,true);f.kb={x:s*1.5,y:0,t:8}}
-  if(Math.random()<.1*DIF.drop[dfi()]*run.dropMul*(1+ST.drop/100)*(e.small?.5:1))dropItem(c.x,c.y);
+  if(Math.random()<.1*(1+Math.min(combo,50)/50)*DIF.drop[dfi()]*run.dropMul* /* a long chain doubles the drops */(1+ST.drop/100)*(e.small?.5:1))dropItem(c.x,c.y);
   /* now and then a toy drops a whole toy box, or a rare weapon */
   if(Math.random()<(.006+.002*Math.min(run.cart.d,10))*(room.rare?3:1)*(e.small?.3:1))dropItem(c.x,c.y,Math.random()<.3?1:0,'cart');
   if(Math.random()<.008*(1+ST.drop/100)*(room.rare==='elite'?4:1)*(e.small?.3:1))dropItem(c.x,c.y,3,'item','weapon');
@@ -671,7 +679,7 @@ function useItem(a){const c=center(pl);
   else{if(run.esc)return null;run.esc=true;wipeTo(escapeRun)}
   save.items[a]--;pl.mcd=30;floats.push({x:c.x,y:pl.y-8,s:ITEMS[a].n,t:30,k:3});SFX.pick();return{dx:0,dy:0}}
 function escapeRun(head='帰りの羽で屋根裏へ'){drops=[];const kept=run.loot.length;save.carts.push(run.cart);
-  endInfo={t:0,lines:[head,'',`拾った宝物 ${kept}`,'おもちゃ箱は棚に戻った']};state='clear';setSlot(null);SFX.bell()}
+  endInfo={t:0,lines:[head,{s:`宝物${kept}　おもちゃ箱は棚に戻った`,k:2},...goals(false)]};state='clear';setSlot(null);SFX.bell()}
 const SHOP=['hp70','flyer','mp30','full','far','boss','weak','strong','wind','shot','mpfull','many','pair','gold'];
 /* besides the regular stock, the fortune teller brings out one rare charm, new after every trip to the maze */
 const GPR=[0,0,40,90],rollGpick=()=>{const rr=Object.keys(GAM).filter(k=>GAM[k].r>=2&&!(save.gam||[]).includes(k));return rr.length?pick(rr):null};
@@ -1019,7 +1027,11 @@ const resL=()=>run&&run.loot?run.loot:[];
 const pickTop=(L,e)=>Math.max(0,Math.min(Math.min(e.i,L.length-1)-5,L.length-6)),RESB=['鑑定','全部','決定'];
 const resCost=L=>L.filter(it=>it.unk).reduce((s,it)=>s+apP(it),0);
 function upEnd(){endInfo.t++;if(endInfo.t<=40)return;const L=state==='clear'?resL():[];
-  if(!L.length){if(pr('a')||pr('start')){SFX.sel();wipeTo(()=>goChapel(false))}return}
+  if(!L.length){const e=endInfo;if(state==='dead'){if(pr('a')||pr('start')){SFX.sel();wipeTo(()=>goChapel(false))}return}
+    /* home, or straight on to the next box (the sister still asks about the record first) */
+    if(e.b==null)e.b=0;if(['left','right','up','down'].some(pr)){e.b^=1;SFX.sel()}if(!(pr('a')||pr('start')))return;SFX.sel();
+    if(e.b===0)wipeTo(()=>goChapel(false));
+    else wipeTo(()=>{goChapel(false);if(unsaved()){at.i=ATM.findIndex(a=>a[0]==='maze');at.pop={k:'warn',i:0};say([['まだ冒険を','記録していないわ。','先に記録していかない？']],null,'church')}else{state='altar';menu={i:0,sub:-1}}});return}
   const e=endInfo;if(e.m==null){e.m=0;e.i=0;e.pk=new Set()}
   if(e.m===0){if(pr('a')||pr('start')){e.m=1;e.i=0;SFX.sel()}return} /* the summary first, then the sorting list */
   /* one list: tap a treasure to switch it between sell and keep; what is kept goes into the bag, so it must fit */
@@ -1034,7 +1046,7 @@ function upEnd(){endInfo.t++;if(endInfo.t<=40)return;const L=state==='clear'?res
   const a=L.filter(it=>e.pk.has(it)),keep=L.filter(it=>!e.pk.has(it)),free=8-save.bag.length;
   if(keep.length>free){toastMsg(`かばんに入りきらない（あと${keep.length-free}個）`);return}
   const v=a.reduce((s,it)=>s+sellP(it),0);save.ash+=v;save.bag.push(...keep);run.loot=[];
-  toastMsg(v?`ボタン +${v}`:'宝物を持ち帰った');if(v)SFX.zap();else SFX.pick();store();wipeTo(()=>goChapel(false))}
+  toastMsg(v?`ボタン +${v}`:'宝物を持ち帰った');if(v)SFX.zap();else SFX.pick();store();e.m=0;e.b=0}
 function upFx(){for(const f of fx)f.t--;fx=fx.filter(f=>f.t>0);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.t--}parts=parts.filter(p=>p.t>0);for(const f of floats)f.t--;floats=floats.filter(f=>f.t>0)}
 function update(){tick++;if(invT>0)invT--;if(shake>0)shake--;if(toast&&--toast.t<=0)toast=null;
   if(wipe){wipe.t++;if(wipe.t===wipe.half)wipe.mid();if(wipe.t>=wipe.half*2)wipe=null}
@@ -1051,7 +1063,11 @@ function darkMask(r){const col=curPal()[0],key=col+r;if(maskKey===key)return mas
   const cx=maskC.getContext('2d'),id=cx.createImageData(w,h),rgb=[1,3,5].map(i=>parseInt(col.slice(i,i+2),16));
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const d=Math.hypot(x-W,y-H);if(d>r||(d>r-4&&!(x%2&&y%2))||(d>r-9&&(x+y)%2)){const i=(y*w+x)*4;id.data[i]=rgb[0];id.data[i+1]=rgb[1];id.data[i+2]=rgb[2];id.data[i+3]=255}}
   cx.putImageData(id,0,0);return maskC}
+/* is this better than what she wears now (by its main number) */
+const better=it=>{if(!it||!it.slot)return false;const e=save.equip[it.slot],k=it.slot==='weapon'?'atk':it.slot==='armor'?'def':'luk';return (it[k]||0)>((e&&e[k])||0)};
 function rDrop(d){
+  {const rr=d.kind==='cart'?2:d.kind==='gam'?d.it.r:d.it.rar;if(rr>=2&&!d.gone)for(let y=d.y-48;y<d.y+6;y++){const top=y<d.y-36;if(((y+(tick>>1))%3)&&(!top||(y+tick)%2))R(d.x+3,y,2,1,3);if(!top&&(y+tick)%2){R(d.x+2,y,1,1,rr>=3?3:2);R(d.x+5,y,1,1,rr>=3?3:2)}}} /* a column of light over a rare find */
+  if(d.kind==='item'&&better(d.it)&&(tick>>3)%3){const x=d.x+2,y=d.y-10;R(x+2,y,1,1,3);R(x+1,y+1,3,1,3);R(x,y+2,5,1,3);R(x+2,y+3,1,2,3)} /* an arrow: stronger than hers */
   const ic=d.kind==='cart'?'cartI':d.kind==='gam'?'gamI':ICON[d.it.slot],rar=d.kind==='cart'?2:d.kind==='gam'?d.it.r:d.it.rar,bob=Math.round(Math.sin((tick+d.x*7)*.08));
   R(d.x+2,d.y+7,4,1,1);const m=rar===1?(tick%48<4?1:0):rar===2?(tick>>3)%2:rar===3?(tick>>2)%2:0;spr(ic,d.x,d.y+d.z+bob-1,false,m);
   if(rar===3)for(let k=0;k<4;k++){const a=tick*.1+k*1.571;R(d.x+4+Math.cos(a)*7,d.y+3+Math.sin(a)*7,1,1,3)}}
@@ -1111,8 +1127,9 @@ function rWorld(){cam();g.save();g.beginPath();g.rect(0,TOP,W,H-TOP);g.clip();g.
   for(const p of parts)R(p.x,p.y,1,1,p.k);
   if(run&&run.cs.has('dark')){const c=center(pl);g.save();g.beginPath();g.rect(0,TOP,W,H-TOP);g.clip();g.drawImage(darkMask(32),Math.round(c.x-W),Math.round(c.y-H));g.restore()}
   g.restore();rArrows();
-  for(const f of floats)T(f.s,f.x-camX,f.y-camY-(30-f.t)*.4,f.k,6,'center',true);
+  for(const f of floats)T(f.s,clamp(f.x-camX,tw(f.s,6)/2+2,W-tw(f.s,6)/2-2),f.y-camY-(30-f.t)*.4,f.k,6,'center',true);
   rHUD();
+  if(combo>=3&&tick-comboT<60){const p=tick-comboT<6,w=Math.max(tw(''+combo,12),tw('COMBO',6))+6;const Y=H-30;R(3,Y,w,23,0);R(4,Y+1,w-2,21,1);T(`${combo}`,3+w/2,Y+(p?1:2),3,p?12:10,'center');T('COMBO',3+w/2,Y+14,combo>=20?3:2,6,'center')} /* the chain counter, popping on each hit */
   const b=room.boss&&foes.find(f=>f.ty==='boss');
   if(b){box(28,134,104,8);R(31,137,Math.max(0,Math.round(98*b.hp/b.mh)),2,3);T(b.kind==='queen'?'わがままな女王人形':'わがままな'+OWN[run.cart.o].n,W/2,124,2,6,'center',true)}
   if(banner){T(banner.txt,W/2,TOP+50,3,8,'center',true);if(banner.sub)T(banner.sub,W/2,TOP+63,2,8,'center',true)}
@@ -1195,7 +1212,7 @@ function rClear(){const t=endInfo.t,L=resL(),e=endInfo;
   if(t>40&&L.length&&e.m===1){R(0,0,W,H,0);const sel=L.filter(it=>e.pk.has(it)),sum=sel.reduce((s,it)=>s+sellP(it),0),free=8-save.bag.length,keep=L.length-sel.length,c=resCost(L);
     T('宝物の整理',4,2,3);T(`ボタン ${save.ash}`,W-4,2,2,8,'right');R(0,12,W,1,1);const top=pickTop(L,e);
     L.slice(top,top+6).forEach((it,j)=>{const i=top+j,y=15+j*11,on=i===e.i,s=e.pk.has(it);if(on)R(0,y-1,W,11,1);
-      T(itN(it),4,y,on?3:it.unk?1:2,7);T(s?`売る +${sellP(it)}`:'持ち帰る',W-4,y,s?3:on?2:1,7,'right')});
+      T((!it.unk&&better(it)?'↑':'')+itN(it),4,y,on?3:it.unk?1:2,7);T(s?`売る +${sellP(it)}`:'持ち帰る',W-4,y,s?3:on?2:1,7,'right')});
     if(L.length>6){T(top>0?'▲':'',W/2,13,1,6,'center');T(top+6<L.length?'▼':'',W/2,78,1,6,'center')}
     R(0,82,W,1,1);const it=e.i<L.length?L[e.i]:null;
     if(it&&it.unk){T('まだ鑑定していない',4,85,2,7);T('「鑑定」で名前と力が分かる',4,95,1,7)}
@@ -1205,9 +1222,9 @@ function rClear(){const t=endInfo.t,L=resL(),e=endInfo;
     RESB.forEach((s,k)=>{const x=3+k*52,on=L.length+k===e.i,dim=k===0&&!c;box(x,116,50,16);if(on)R(x+3,119,44,10,1);T(k===0&&c?`鑑定-${c}`:s,x+25,119,dim?1:on?3:2,7,'center')});
     T('タップで 売る／持ち帰る を切り替え',W/2,135,1,6,'center');return}
   spr('sig',76,10,false,(tick>>3)%2);for(let k=0;k<4;k++){const a=tick*.05+k*1.571;R(80+Math.cos(a)*11,14+Math.sin(a)*11,1,1,3)}
-  box(10,26,140,92);endInfo.lines.forEach((s,i)=>T(s,W/2,33+i*12,i?(i===5?1:2):3,8,'center'));
+  box(10,26,140,92);endInfo.lines.forEach((s,i)=>{const o=typeof s==='string'?{s,k:i?2:3}:s;T(o.s,W/2,33+i*13,o.k,i>1?7:8,'center')});
   if(t>40&&L.length){if((tick>>4)%2)T('タップで宝物を整理',W/2,124,3,8,'center',true);return}
-  if(t>40&&(tick>>4)%2)T('タップで屋根裏へ',W/2,124,3,8,'center',true)}
+  if(t>40)['屋根裏へ','すぐ次の箱へ'].forEach((s,k)=>{const x=10+k*72,on=(e.b||0)===k;box(x,121,68,18);if(on)R(x+3,124,62,12,1);T(s,x+34,125,on?3:2,8,'center')})}
 function rDlg(){clearTextIn(H-46,H);box(2,H-44,W-4,42);const f=dlg.face,fx=f?39:8;
   if(f){const [cx,cy]=FACECROP[f],n=FACEPOR[f];R(6,H-40,28,34,0);g.save();g.beginPath();g.rect(6,H-40,28,34);g.clip();spr(n+'0',6-cx,H-40-cy,false,0,true);g.restore()}
   dlg.pages[dlg.p].forEach((s,i)=>T(s,fx,H-39+i*12,3));if((tick>>4)%2)T('▼',W-12,H-12,3)}
@@ -1238,7 +1255,7 @@ function tapAt(x,y){if(dlg||wipe)return false;const inR=(x0,y0,w,h)=>x>=x0&&x<x0
     const L=shopRows(),top=Math.max(0,Math.min(sh.i-7,L.length-8));for(let j=0;j<Math.min(8,L.length);j++)if(inR(5,32+j*9,150,9)){sh.i=top+j;break}return false}
   if(state==='altar'){if(menu.sub>=0){[0,1,2].forEach(i=>{if(inR(2,107+i*11,156,11))menu.sub=i});return false}
     const n=save.carts.length+1,top=clamp(menu.i-5,0,Math.max(0,n-6));for(let j=0;j<Math.min(6,n);j++)if(inR(5,34+j*11,150,11)){menu.i=top+j;break}return false}
-  if(state==='clear'&&endInfo&&endInfo.t>40){const L=resL(),e=endInfo;if(!L.length)return false;
+  if(state==='clear'&&endInfo&&endInfo.t>40){const L=resL(),e=endInfo;if(!L.length){[0,1].forEach(k=>{if(inR(10+k*72,119,68,22))e.b=k});return false}
     if(e.m===1){const top=pickTop(L,e);for(let j=0;j<Math.min(6,L.length-top);j++)if(inR(0,14+j*11,W,11))e.i=top+j;[0,1,2].forEach(k=>{if(inR(3+k*52,114,50,20))e.i=L.length+k});return false}
     return false}
   if(state==='inv'){if(inv.pop>=0){[0,1].forEach(i=>{if(inR(0,118+i*11,W,11))inv.pop=i});return false}
