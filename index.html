@@ -176,7 +176,8 @@ const SFX={swing:()=>noise(.06,.04),hit:()=>{tone(180,.08,{sl:-100});noise(.05,.
 
 /* ---------- input ---------- */
 const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyZ:'a',KeyJ:'a',Space:'a',KeyX:'b',KeyK:'b',Enter:'start',ShiftLeft:'select',ShiftRight:'select'};
-const held={},prev={},rel={}; /* rel: a release that came before any frame saw the press waits one frame, so quick clicks still count */const pr=b=>held[b]&&!prev[b];
+const held={},prev={},rel={}; /* rel: a release that came before any frame saw the press waits one frame, so quick clicks still count *//* a direction held down repeats in menus, like a key: once at first, again after a short pause, then steadily */
+const holdT={},RPT={up:1,down:1,left:1,right:1},pr=b=>held[b]&&(!prev[b]||(RPT[b]&&holdT[b]>=22&&(holdT[b]-22)%6===0));
 addEventListener('keydown',e=>{const b=KEYMAP[e.code];if(b){held[b]=true;e.preventDefault();ac()}if(e.code==='KeyM')toggleMute()});
 addEventListener('keyup',e=>{const b=KEYMAP[e.code];if(b)held[b]=false});
 addEventListener('blur',()=>{for(const k in held)held[k]=false});
@@ -920,7 +921,7 @@ function update(){tick++;if(invT>0)invT--;if(shake>0)shake--;if(toast&&--toast.t
   else if(dlg){if(pr('a')||pr('start')){SFX.sel();if(++dlg.p>=dlg.pages.length){const f=dlg.then;dlg=null;f&&f()}}}
   else({howto:upHowto,title:upTitle,name:upName,chapel:upChapel,altar:upAltar,dun:upDun,pause:upPause,land:upLand,loot:upLoot,inv:upInv,gam:upGam,shop:upShop,quit:upQuit,dead:upEnd,clear:upEnd})[state]();
   if(!['inv','altar','gam','shop','name'].includes(state))upFx();
-  for(const k in held)prev[k]=held[k];for(const k in rel)if(rel[k]){held[k]=false;rel[k]=false}}
+  for(const k in held){holdT[k]=held[k]&&prev[k]?(holdT[k]||0)+1:0;prev[k]=held[k]}for(const k in rel)if(rel[k]){held[k]=false;rel[k]=false}}
 
 /* ---------- render ---------- */
 let maskC=null,maskKey='';
