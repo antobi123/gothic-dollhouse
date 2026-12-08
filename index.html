@@ -189,7 +189,9 @@ for(const b of document.querySelectorAll('[data-b]')){const k=b.dataset.b;
 const puni={on:false,id:null,ox:0,oy:0,x:0,y:0,t0:0,moved:false,dir:null};
 function puniDir(){let dx=puni.x-puni.ox,dy=puni.y-puni.oy;const m=Math.hypot(dx,dy);
   if(m>80){puni.ox=puni.x-dx/m*80;puni.oy=puni.y-dy/m*80} /* the base trails a finger that runs far */
-  let d=null;if(m>=14){puni.moved=true;const ax=Math.abs(dx),ay=Math.abs(dy),h=ax>ay*.414?(dx<0?'left':'right'):'',v=ay>ax*.414?(dy<0?'up':'down'):'';d=[h,v].filter(Boolean).join(' ')} /* eight sectors of 45 degrees */
+  let d=null;if(m>=14){puni.moved=true;const ax=Math.abs(dx),ay=Math.abs(dy);
+    if(state==='name')d=ax>=ay?(dx<0?'left':'right'):(dy<0?'up':'down'); /* the kana board moves on four directions only */
+    else{const h=ax>ay*.414?(dx<0?'left':'right'):'',v=ay>ax*.414?(dy<0?'up':'down'):'';d=[h,v].filter(Boolean).join(' ')}} /* eight sectors of 45 degrees */
   if(d!==puni.dir){if(puni.dir)for(const k of puni.dir.split(' '))held[k]=false;if(d)for(const k of d.split(' '))held[k]=true;puni.dir=d}}
 /* a press always starts fresh: a release that never arrived (finger left the frame, the page lost focus) must not lock the pad */
 const puniDrop=()=>{if(puni.dir)for(const k of puni.dir.split(' '))held[k]=false;puni.on=false;puni.dir=null};
