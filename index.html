@@ -542,6 +542,13 @@ const GAM={
   strong:{n:'敵：HP最大',r:1,p:15,d:'残り体力がいちばん多い敵',f:()=>best(liveFoes(),e=>e.hp)},
   wind:{n:'敵：構えている',r:1,p:18,d:'突進や射撃の構えに入った敵',f:()=>nearOf(liveFoes().filter(e=>e.wind>0||e.ph==='wind'))},
   shot:{n:'弾：迫っている',r:1,p:18,d:'こちらへ飛んでくる弾',f:()=>incoming(30)},
+  mp30:{n:'自分：MP<30%',r:0,p:8,lv:2,d:'MPが3割を切ったとき',f:()=>pl.mp<ST.mmp*.3?SELF:null},
+  full:{n:'自分：HP満タン',r:0,p:8,lv:3,d:'体力が減っていないとき',f:()=>pl.hp>=ST.mhp?SELF:null},
+  far:{n:'敵：一番遠い',r:0,p:10,lv:4,d:'いちばん遠くの敵',f:()=>best(liveFoes(),e=>dist(pos(e),center(pl)))},
+  mpfull:{n:'自分：MP満タン',r:1,p:20,lv:6,d:'MPがあふれそうなとき',f:()=>pl.mp>=ST.mmp?SELF:null},
+  many:{n:'敵：5体以上',r:1,p:22,lv:8,d:'部屋に敵が5体以上いるとき',f:()=>{const l=liveFoes();return l.length>=5?nearOf(l):null}},
+  pair:{n:'敵：近くに2体',r:1,p:22,lv:10,d:'すぐ近くに敵が2体以上',f:()=>{const c=center(pl),l=liveFoes().filter(e=>dist(center(e),c)<34);return l.length>=2?nearOf(l):null}},
+  gold:{n:'宝物：珍しい物',r:1,p:25,lv:12,d:'レア以上の落とし物やおもちゃ箱',f:()=>nearOf(drops.filter(d=>canPick(d)&&(d.kind!=='item'||d.it.rar>=2)))},
   hp30:{n:'自分：HP<30%',r:2,d:'体力が3割を切ったとき',f:()=>pl.hp<ST.mhp*.3?SELF:null},
   ring:{n:'囲まれた：3体以上',r:2,d:'すぐ近くに敵が3体以上',f:()=>liveFoes().filter(e=>dist(center(e),center(pl))<34).length>=3?SELF:null},
   last:{n:'敵：最後の1体',r:2,d:'部屋に残る最後の敵',f:()=>{const l=liveFoes();return l.length===1?l[0]:null}},
@@ -569,7 +576,9 @@ function useItem(a){const c=center(pl);
   save.items[a]--;pl.mcd=30;floats.push({x:c.x,y:pl.y-8,s:ITEMS[a].n,t:30,k:3});SFX.pick();return{dx:0,dy:0}}
 function escapeRun(head='帰りの羽で屋根裏へ'){drops=[];const kept=run.loot.length;save.carts.push(run.cart);
   endInfo={t:0,lines:[head,'',`拾った宝物 ${kept}`,'おもちゃ箱は棚に戻った']};state='clear';setSlot(null);SFX.bell()}
-const SHOP=['hp70','flyer','boss','weak','strong','wind','shot'];
+const SHOP=['hp70','flyer','mp30','full','far','boss','weak','strong','wind','shot','mpfull','many','pair','gold'];
+/* besides the regular stock, the fortune teller brings out one rare charm, new after every trip to the maze */
+const GPR=[0,0,40,90],rollGpick=()=>{const rr=Object.keys(GAM).filter(k=>GAM[k].r>=2&&!(save.gam||[]).includes(k));return rr.length?pick(rr):null};
 function ensureGam(){if(!save.gam)save.gam=['near','hp50','drop'];
   if(!save.gs)save.gs=[{on:true,g:'hp50',a:'heal'},{on:true,g:'near',a:'fire'},{on:true,g:'near',a:'atk'},{on:true,g:'drop',a:'pick'},{on:false,g:'hp50',a:'away'},{on:false,g:null,a:'atk'}];
   for(const s of save.gs)if(!ACTS.includes(s.a))s.a='away'} /* the old dodge rule became a step back: dodging is automatic now */
@@ -763,6 +772,7 @@ const RARV=[1,2,4,8],buyP=it=>Math.round((3+2*it.il)*RARV[it.rar]),sellP=it=>it.
 /* the smith's shelf grows with her: more pieces, rarer ones, and now and then a named treasure */
 function restock(){const lv=save.lv||1,il=1+Math.floor(lv/3),r3=lv>=8?Math.min(.08,(lv-7)*.01):0,r2=Math.min(.3,.1+lv*.015),r1=Math.min(.55,.3+lv*.02);
   const slots=['weapon','weapon','armor','armor','charm'];for(let k=0;k<Math.min(2,Math.floor(lv/5));k++)slots.push(pick(SLOTS));
+  save.gpick=rollGpick();
   save.stock=slots.map(s=>{const u=Math.random();return genItem(il,0,s,u<r3?3:u<r3+r2?2:u<r3+r2+r1?1:0)})}
 const itemLine=it=>it.slot==='weapon'?`攻${it.atk}`:it.slot==='armor'?`防${it.def}`+(it.hp?` HP+${it.hp}`:''):`運${it.luk}`;
 /* the smith's forge: each strike raises the main stat; up to +5 */
@@ -784,7 +794,10 @@ function shopList(){if(sh.k==='coll'){const x=save.dex||{};
     if(sh.k==='mag')return save.spells.filter(id=>SPELLS[id]).map(id=>{const s=SPELLS[id],f=id==='fire';return{id,n:s.n,p:Math.max(1,s.p>>1),nos:f,mid:'Lv'+s.lv,d:`MP${s.mp}　${s.d}`,d2:f?'はじめの魔法は売れない':'売ると忘れてしまう'}})
       .concat(Object.keys(ITEMS).filter(id=>save.items[id]>0).map(id=>{const t=ITEMS[id];return{id,it2:1,n:t.n,p:Math.max(1,t.p>>1),mid:'持'+save.items[id],d:t.d,d2:'1つずつ売る'}}));
     return save.gam.filter(id=>GAM[id]).map(id=>{const G=GAM[id],u=save.gs.some(s=>s.g===id);return{id,n:MARK[G.r]+G.n,p:G.p?Math.max(1,G.p>>1):[0,4,8,15][G.r],nos:!G.p&&!G.r,mid:u?'使用中':'',d:G.d,d2:!G.p&&!G.r?'はじめの型は売れない':u?'売るとその行は空になる':''}})}
-  if(sh.k==='gam')return SHOP.map(id=>{const G=GAM[id];return{id,n:MARK[G.r]+G.n,p:G.p,own:save.gam.includes(id),d:G.d}});
+  if(sh.k==='gam'){if(save.gpick===undefined)save.gpick=rollGpick();
+    const L=SHOP.map(id=>{const G=GAM[id],lk=G.lv&&save.lv<G.lv;return{id,n:MARK[G.r]+G.n,p:G.p,lv:G.lv,lk,own:save.gam.includes(id),mid:lk?'Lv'+G.lv:'',d:G.d,d2:lk?`Lv${G.lv}から買える`:''}});
+    if(save.gpick){const G=GAM[save.gpick];L.unshift({id:save.gpick,n:MARK[G.r]+G.n,p:GPR[G.r],own:save.gam.includes(save.gpick),mid:'限定',d:G.d,d2:'迷宮から帰るたびに入れかわる'})}
+    return L}
   return Object.keys(SPELLS).map(id=>{const s=SPELLS[id];return{id,n:s.n,p:s.p,mid:'Lv'+s.lv,own:knows(id),d:`MP${s.mp}　${s.d}`,d2:!knows(id)&&save.lv<s.lv?`Lv${s.lv}から覚えられる`:''}})}
 const shopRows=()=>shopList().concat([{back:true,n:'もどる',d:'屋根裏へもどる'}]);
 function upShop(){if(sh.hi){const any=['a','b','up','down','left','right','start'].some(pr);if(tick-sh.hi.t>(sh.hi.g?240:120)||any){const g=sh.hi.g;sh.hi=null;if(g&&pr('a'))return}}
@@ -808,6 +821,7 @@ function upShop(){if(sh.hi){const any=['a','b','up','down','left','right','start
     toastMsg(`ボタン +${r.p}`);SFX.zap();return}
   if(r.own){toastMsg('もう覚えている');return}
   const tool=sh.k==='mag'&&sh.tab===1;
+  if(sh.k==='gam'&&r.lv&&save.lv<r.lv){toastMsg(`Lv${r.lv}になってから`);return}
   if(sh.k==='mag'&&!tool&&save.lv<SPELLS[r.id].lv){toastMsg(`Lv${SPELLS[r.id].lv}になってから`);return}
   if(tool&&(save.items[r.id]||0)>=9){toastMsg('9個までしか持てない');return}
   if(save.ash<r.p){toastMsg(`ボタンが足りない（${r.p}個）`);return}
@@ -1008,7 +1022,7 @@ function rWorld(){cam();g.save();g.beginPath();g.rect(0,TOP,W,H-TOP);g.clip();g.
 function rShop(){TX=[];box(2,18,156,124);const L=shopRows(),sm=sh.k==='smith',co=sh.k==='coll';T(SHOPN[sh.k],8,22,3);if(!co)T(`ボタン ${save.ash}`,152,22,2,8,'right');
   const TB=TABS(sh.k),tx=18+SHOPN[sh.k].length*8;TB.forEach((s,i)=>T(s,tx+i*16,23,i===sh.tab?3:1,7));
   const top=Math.max(0,Math.min(sh.i-7,L.length-8));
-  L.slice(top,top+8).forEach((r,j)=>{const i=top+j,on=i===sh.i,y=33+j*9,k=r.own||r.mx||r.nos?(on?2:1):on?3:2;if(on){R(5,y-1,150,9,1);spr('cur',7,y+1)}T(r.n,14,y,k,7);if(r.back)return;if(r.mid)T(r.mid,116,y,k,8,'right');T(r.tx!==undefined?r.tx:r.own?'済':r.mx?'MAX':r.nos?'―':(sh.tab===sellTab()||co?'+':'')+r.p+'個',152,y,k,8,'right')});
+  L.slice(top,top+8).forEach((r,j)=>{const i=top+j,on=i===sh.i,y=33+j*9,k=r.own||r.mx||r.nos||r.lk?(on?2:1):on?3:2;if(on){R(5,y-1,150,9,1);spr('cur',7,y+1)}T(r.n,14,y,k,7);if(r.back)return;if(r.mid)T(r.mid,116,y,k,8,'right');T(r.tx!==undefined?r.tx:r.own?'済':r.mx?'MAX':r.nos?'―':(sh.tab===sellTab()||co?'+':'')+r.p+'個',152,y,k,8,'right')});
   R(6,106,148,1,1);const r=L[sh.i];
   if(!r.back||L.length>1){T(r.d,8,109,2);if(r.d2)T(r.d2,8,119,2)}else T(co?'まだ箱がない':sh.k==='item'?'鑑定する物がない':sm&&sh.tab===0?'今日の品は売り切れ':sm&&sh.tab===2?'鍛える物がない':sm?'かばんは空っぽ':'売れる物がない',8,109,1);
   /* the rarity stars take the hint line's left; the hint keeps its right */
