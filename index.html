@@ -194,7 +194,7 @@ function musNote(v,s,t,dur){const g0=v.g;if(v.w==='drum'){const b=AC.createBuffe
 function musStop(){if(MUS.id)clearInterval(MUS.id);if(MUS.mg){const m=MUS.mg;try{m.gain.setTargetAtTime(0,AC.currentTime,.05);setTimeout(()=>m.disconnect(),400)}catch(e){}}MUS={k:null,mg:null,t0:0,id:null}}
 function musPlay(k){musStop();if(!k||muted||!AC)return;if(!NB)noise(.01,.0001);const S=SONGS[k],st=60/S.bpm/S.div,mg=AC.createGain();mg.gain.value=1;mg.connect(AC.destination);
   MUS={k,mg,id:null};const nx=S.v.map(()=>({step:0,t:AC.currentTime+.1}));
-  const pump=()=>{if(MUS.mg!==mg)return;const lim=AC.currentTime+.25;S.v.forEach((v,j)=>{const q=nx[j];while(q.t<AC.currentTime){q.step++;q.t+=st} /* a sleeping tab skips ahead instead of playing a pile of notes at once */while(q.t<lim){const at=q.step%v.len;for(const e of v.ev)if(e.i===at)musNote(v,e.s,q.t,e.d*st);q.step++;q.t+=st}})};
+  const pump=()=>{if(MUS.mg!==mg||!AC)return;const lim=AC.currentTime+.25;S.v.forEach((v,j)=>{const q=nx[j];while(q.t<AC.currentTime){q.step++;q.t+=st} /* a sleeping tab skips ahead instead of playing a pile of notes at once */while(q.t<lim){const at=q.step%v.len;for(const e of v.ev)if(e.i===at)musNote(v,e.s,q.t,e.d*st);q.step++;q.t+=st}})};
   pump();MUS.id=setInterval(pump,60)}
 /* which loop fits where she is */
 const musFor=()=>run&&room?(state==='dead'?null:state==='clear'?'home':room.boss?'boss':'maze'):['title','name','howto'].includes(state)?'title':state==='dead'?null:'home';
@@ -204,8 +204,11 @@ function swoosh(d,v,f0,f1,delay=0){if(muted||!AC)return;if(!NB)noise(.01,.0001);
   bp.frequency.setValueAtTime(f0,t);bp.frequency.exponentialRampToValueAtTime(f1,t+d);gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(v,t+d*.18);gn.gain.exponentialRampToValueAtTime(.0001,t+d);
   s.connect(bp);bp.connect(gn);gn.connect(AC.destination);s.start(t);s.stop(t+d+.02)}
 const SFX={swing:()=>noise(.06,.04),
-  slash:()=>{swoosh(.17,.5,6500,700);swoosh(.09,.25,9000,2500,.02);tone(1400,.05,{sl:-900,v:.025})}, /* her swing: zubaa-sh */
-  hit:c=>{tone(120,.13,{sl:-80,v:.09});noise(.07,.12);swoosh(.12,.3,3500,350);if(c){tone(70,.2,{type:'sawtooth',sl:-35,v:.08});swoosh(.2,.35,8000,500,.03)}},kill:()=>tone(300,.14,{sl:-220}),hurt:()=>tone(130,.22,{type:'sawtooth',sl:-70,v:.07}),
+  /* her swing: a quick rising whoosh that snaps down, with a bright blade ring on top */
+  slash:()=>{swoosh(.05,.35,1500,7000);swoosh(.16,.6,9000,900,.04);tone(2200,.09,{type:'triangle',sl:900,v:.03,delay:.03});tone(3300,.06,{type:'triangle',v:.015,delay:.05})},
+  /* a hit: a crunchy crack, a deep thump, and a ping that climbs with each hit in a row */
+  hit:(c,n=0)=>{const m=1+.07*Math.min(n,8);noise(.04,.22);swoosh(.08,.45,6000,1200);tone(95,.16,{sl:-55,v:.13});tone(1600*m,.07,{type:'square',sl:600*m,v:.03,delay:.01});tone(2400*m,.12,{type:'triangle',v:.03,delay:.02});
+    if(c){tone(60,.3,{type:'sawtooth',sl:-30,v:.09});swoosh(.25,.45,10000,400,.03);tone(3200,.25,{type:'triangle',sl:-400,v:.035,delay:.06})}},kill:()=>tone(300,.14,{sl:-220}),hurt:()=>tone(130,.22,{type:'sawtooth',sl:-70,v:.07}),
   pick:()=>{tone(660,.06);tone(990,.08,{delay:.06})},rare:r=>[523,659,784,1046].slice(0,r+1).forEach((f,i)=>tone(f,.1,{delay:i*.08})),
   legend:()=>[392,523,659,784,1046,784,1046].forEach((f,i)=>tone(f,.13,{delay:i*.09,type:'triangle',v:.08})),
   bell:()=>{tone(880,.7,{type:'triangle',v:.05});tone(1318,.5,{type:'sine',v:.03})},door:()=>tone(200,.25,{sl:200}),dodge:()=>noise(.09,.03),
@@ -323,7 +326,7 @@ const curseCost=c=>3*c.c.length;
 const affTxt=a=>AFF[a.k].n+(AFF[a.k].dark?'':a.v+(a.k==='sturdy'?'':'%'));
 
 /* ---------- world ---------- */
-let state='title',tick=0,shake=0,toast=null,dlg=null,wipe=null,banner=null,run=null,ST=null,room=null,endInfo=null,deadImg=null,titleSel=0;
+let hstop=0,combo=0,comboT=-99,state='title',tick=0,shake=0,toast=null,dlg=null,wipe=null,banner=null,run=null,ST=null,room=null,endInfo=null,deadImg=null,titleSel=0;
 let menu={i:0,sub:-1},inv={i:0,conf:-1,back:'chapel'};
 let foes=[],shots=[],drops=[],fx=[],parts=[],floats=[],bolts=[];
 const pl={x:0,y:0,w:6,h:5,fx:1,fy:0,flip:false,atk:0,acd:0,dg:0,dcd:0,dvx:0,dvy:0,inv:0,hp:10,pull:null,an:0,mv:false,va:0,hits:new Set()};
@@ -542,7 +545,7 @@ function hurt(d,src){if(pl.inv>0||pl.dg>0||state!=='dun')return;
 function strike(e,base,proc=true){if(room)room.lh=tick;let d=base??ST.atk,crit=false;if(ST.pen&&pl.hp<=ST.mhp/4)d*=3;if(proc&&Math.random()<ST.crit){d*=2;crit=true}if(run.cs.has('exec'))d*=2;
   d=Math.max(1,Math.round(d*(.85+Math.random()*.3)));e.hp-=d;e.fl=8;
   const c=center(pl),ec=center(e),a=Math.atan2(ec.y-c.y,ec.x-c.x),kp=e.ty==='pillar'?0:e.ty==='boss'||e.ty==='knight'?.5:2;e.kb={x:Math.cos(a)*kp,y:Math.sin(a)*kp,t:6};
-  floats.push({x:ec.x,y:e.y-2,s:(crit?'!':'')+d,t:30,k:3});SFX.hit(crit);if(crit)shake=3;
+  floats.push({x:ec.x,y:e.y-2,s:(crit?'!':'')+d,t:30,k:3});combo=tick-comboT<45?combo+1:0;comboT=tick;SFX.hit(crit,combo);if(crit)shake=4;if(base==null)hstop=crit?6:3; /* a tiny freeze on each blow makes it land */
   if(ST.vamp){pl.va+=d*ST.vamp/100;while(pl.va>=1){pl.va--;heal(1)}}
   if(proc&&ST.bolt&&Math.random()<ST.bolt/100){const o=foes.filter(f=>f!==e&&!f.dead).sort((p,q)=>dist(center(p),ec)-dist(center(q),ec))[0];
     if(o&&dist(center(o),ec)<70){const oc=center(o);fx.push({k:'bolt',x1:ec.x,y1:ec.y,x2:oc.x,y2:oc.y,t:10});SFX.zap();strike(o,Math.ceil(ST.atk*.6),false)}}
@@ -1024,6 +1027,7 @@ function upFx(){for(const f of fx)f.t--;fx=fx.filter(f=>f.t>0);for(const p of pa
 function update(){tick++;if(invT>0)invT--;if(shake>0)shake--;if(toast&&--toast.t<=0)toast=null;
   if(wipe){wipe.t++;if(wipe.t===wipe.half)wipe.mid();if(wipe.t>=wipe.half*2)wipe=null}
   else if(dlg){if(pr('a')||pr('start')){SFX.sel();if(++dlg.p>=dlg.pages.length){const f=dlg.then;dlg=null;f&&f()}}}
+  else if(state==='dun'&&hstop>0)hstop--;
   else({howto:upHowto,title:upTitle,name:upName,chapel:upChapel,altar:upAltar,dun:upDun,pause:upPause,land:upLand,loot:upLoot,inv:upInv,gam:upGam,shop:upShop,quit:upQuit,dead:upEnd,clear:upEnd})[state]();
   if(!['inv','altar','gam','shop','name'].includes(state))upFx();
   for(const k in held){holdT[k]=held[k]&&prev[k]?(holdT[k]||0)+1:0;prev[k]=held[k]}for(const k in rel)if(rel[k]){held[k]=false;rel[k]=false}}
