@@ -168,7 +168,44 @@ let AC=null,muted=false,NB=null;
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume().catch(()=>{});return AC}
 function tone(f,d,o={}){if(muted||!AC)return;const {type='square',v=.05,sl=0,delay=0}=o,t=AC.currentTime+delay,os=AC.createOscillator(),gn=AC.createGain();os.type=type;os.frequency.setValueAtTime(f,t);if(sl)os.frequency.exponentialRampToValueAtTime(Math.max(30,f+sl),t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);os.connect(gn);gn.connect(AC.destination);os.start(t);os.stop(t+d+.05)}
 function noise(d,v=.05,delay=0){if(muted||!AC)return;if(!NB){NB=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate);const a=NB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const t=AC.currentTime+delay,s=AC.createBufferSource(),gn=AC.createGain();s.buffer=NB;gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(gn);gn.connect(AC.destination);s.start(t);s.stop(t+d+.02)}
-const SFX={swing:()=>noise(.06,.04),hit:()=>{tone(180,.08,{sl:-100});noise(.05,.05)},kill:()=>tone(300,.14,{sl:-220}),hurt:()=>tone(130,.22,{type:'sawtooth',sl:-70,v:.07}),
+/* ---------- music: four little chiptune loops (two squares, a soft triangle bass, a noise drum), scheduled a moment ahead ---------- */
+const SONGS={
+  title:{bpm:100,div:2,v:[{w:'square',g:.032,n:'e5 - - - a5 b5 c6 - b5 - a5 - g#5 - - - e5 - a5 - - - - - f5 - - - e5 d5 e5 - c5 - a4 - b4 - - - g#4 b4 a4 - - - - - c5 - - - e5 a5 g5 - f5 - e5 - f5 - - - d5 - e5 - - - - - d5 - - - c5 b4 c5 - a4 - e5 - d5 - c5 - b4 - a4 - - - . .'},
+    {w:'triangle',g:.11,n:'a2 - e3 . a3 . a2 - e3 . a3 . e2 - g#3 . b3 . a2 - e3 . a3 . d3 - f3 . a3 . a2 - e3 . a3 . e2 - g#3 . b3 . a2 - e3 . a3 . c3 - e3 . g3 . g2 - d3 . g3 . d3 - f3 . a3 . a2 - e3 . a3 . d3 - f3 . a3 . a2 - e3 . a3 . e2 - g#3 . b3 . a2 - e3 . a3 .'}]},
+  home:{bpm:88,div:2,v:[{w:'square',g:.03,n:'e5 - g5 - c6 - b5 a5 g5 - - - e5 - - - f5 - a5 - g5 - f5 e5 d5 - - - - - . . e5 - g5 - c6 - d6 e6 d6 - c6 - a5 - g5 - f5 - e5 - d5 - g5 - c5 - - - - - . .'},
+    {w:'triangle',g:.1,n:'c3 . g3 . e3 . g3 . a2 . e3 . c3 . e3 . f2 . c3 . a2 . c3 . g2 . d3 . b2 . d3 . c3 . g3 . e3 . g3 . e2 . b2 . g2 . b2 . f2 . c3 . g2 . d3 . c3 . g3 . c3 - - -'}]},
+  maze:{bpm:138,div:2,v:[{w:'square',g:.03,n:'d5 - - a4 d5 - e5 f5 e5 - d5 - c5 - a4 - a#4 - - - d5 - f5 - e5 - - - c5 - - - d5 - - a4 d5 - e5 f5 g5 - f5 - e5 - d5 - f5 - - - d5 - a#4 - c#5 - - - a4 - - -'},
+    {w:'triangle',g:.12,n:'d2 d3 d2 d3 d2 d3 d2 d3 d2 d3 d2 d3 d2 d3 d2 d3 a#1 a#2 a#1 a#2 a#1 a#2 a#1 a#2 c2 c3 c2 c3 c2 c3 c2 c3 d2 d3 d2 d3 d2 d3 d2 d3 d2 d3 d2 d3 d2 d3 d2 d3 a#1 a#2 a#1 a#2 a#1 a#2 a#1 a#2 a1 a2 a1 a2 a1 a2 a1 a2'},
+    {w:'drum',g:.05,n:'k . h . s . h . k . h . s . h . k . h . s . h . k . h . s . h . k . h . s . h . k . h . s . h . k . h . s . h . k . h . s s s s'}]},
+  boss:{bpm:160,div:2,v:[{w:'square',g:.03,n:'e5 - - - b4 - - - c5 - b4 - a#4 - b4 - e5 - - - g5 - - - f#5 - - - d#5 - - - e6 - b5 - c6 - b5 - a#5 - b5 - g5 - e5 - f5 - e5 - d#5 - e5 - f#5 - - - d#5 - b4 -'},
+    {w:'square',g:.016,n:'b3 . b3 . c4 . c4 . b3 . b3 . d4 . f4 .'},
+    {w:'triangle',g:.12,n:'e2 e3 e2 e3 f2 f3 f2 f3 e2 e3 e2 e3 g2 g3 a#2 a#3 e2 e3 e2 e3 f2 f3 f2 f3 e2 e3 e2 e3 g2 g3 a#2 a#3 e2 e3 e2 e3 f2 f3 f2 f3 e2 e3 e2 e3 g2 g3 a#2 a#3 e2 e3 e2 e3 f2 f3 f2 f3 d2 d3 d2 d3 d#2 d#3 d#2 d#3'},
+    {w:'drum',g:.055,n:'k h s h k k s h'}]}};
+const NOTEI={c:0,d:2,e:4,f:5,g:7,a:9,b:11},nfreq=s=>{const m=/^([a-g])(#?)(\d)$/.exec(s);return 440*Math.pow(2,(NOTEI[m[1]]+(m[2]?1:0)+12*(+m[3]+1)-69)/12)};
+const parseV=n=>{const tk=n.split(' '),ev=[];tk.forEach((s,i)=>{if(s==='-'||s==='.')return;let d=1;while(tk[i+d]==='-')d++;ev.push({i,d,s})});return{len:tk.length,ev}};
+for(const k in SONGS)SONGS[k].v.forEach(v=>Object.assign(v,parseV(v.n)));
+let MUS={k:null,mg:null,t0:0,id:null};
+function musNote(v,s,t,dur){const g0=v.g;if(v.w==='drum'){const b=AC.createBufferSource(),gn=AC.createGain();
+    if(s==='k'){const o=AC.createOscillator();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);gn.gain.setValueAtTime(g0*3,t);gn.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(gn);gn.connect(MUS.mg);o.start(t);o.stop(t+.16);return}
+    const d=s==='h'?.03:.09;b.buffer=NB;gn.gain.setValueAtTime(s==='h'?g0*.6:g0*1.4,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);b.connect(gn);gn.connect(MUS.mg);b.start(t);b.stop(t+d+.01);return}
+  const o=AC.createOscillator(),gn=AC.createGain(),len=Math.max(.05,dur*.92);o.type=v.w;o.frequency.setValueAtTime(nfreq(s),t);
+  gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(g0,t+.008);gn.gain.exponentialRampToValueAtTime(g0*(v.w==='triangle'?.7:.45),t+Math.min(.15,len*.5));gn.gain.setValueAtTime(g0*(v.w==='triangle'?.7:.45),t+len-.03);gn.gain.exponentialRampToValueAtTime(.0001,t+len);
+  o.connect(gn);gn.connect(MUS.mg);o.start(t);o.stop(t+len+.02)}
+function musStop(){if(MUS.id)clearInterval(MUS.id);if(MUS.mg){const m=MUS.mg;try{m.gain.setTargetAtTime(0,AC.currentTime,.05);setTimeout(()=>m.disconnect(),400)}catch(e){}}MUS={k:null,mg:null,t0:0,id:null}}
+function musPlay(k){musStop();if(!k||muted||!AC)return;if(!NB)noise(.01,.0001);const S=SONGS[k],st=60/S.bpm/S.div,mg=AC.createGain();mg.gain.value=1;mg.connect(AC.destination);
+  MUS={k,mg,id:null};const nx=S.v.map(()=>({step:0,t:AC.currentTime+.1}));
+  const pump=()=>{if(MUS.mg!==mg)return;const lim=AC.currentTime+.25;S.v.forEach((v,j)=>{const q=nx[j];while(q.t<AC.currentTime){q.step++;q.t+=st} /* a sleeping tab skips ahead instead of playing a pile of notes at once */while(q.t<lim){const at=q.step%v.len;for(const e of v.ev)if(e.i===at)musNote(v,e.s,q.t,e.d*st);q.step++;q.t+=st}})};
+  pump();MUS.id=setInterval(pump,60)}
+/* which loop fits where she is */
+const musFor=()=>run&&room?(state==='dead'?null:state==='clear'?'home':room.boss?'boss':'maze'):['title','name','howto'].includes(state)?'title':state==='dead'?null:'home';
+function musTick(){if(!AC||muted)return;if(AC.state!=='running')return;const k=musFor();if(k!==MUS.k)musPlay(k)}
+/* a swish: noise through a band that sweeps from high to low, like a blade cutting the air */
+function swoosh(d,v,f0,f1,delay=0){if(muted||!AC)return;if(!NB)noise(.01,.0001);const t=AC.currentTime+delay,s=AC.createBufferSource(),bp=AC.createBiquadFilter(),gn=AC.createGain();s.buffer=NB;bp.type='bandpass';bp.Q.value=1.2;
+  bp.frequency.setValueAtTime(f0,t);bp.frequency.exponentialRampToValueAtTime(f1,t+d);gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(v,t+d*.18);gn.gain.exponentialRampToValueAtTime(.0001,t+d);
+  s.connect(bp);bp.connect(gn);gn.connect(AC.destination);s.start(t);s.stop(t+d+.02)}
+const SFX={swing:()=>noise(.06,.04),
+  slash:()=>{swoosh(.17,.5,6500,700);swoosh(.09,.25,9000,2500,.02);tone(1400,.05,{sl:-900,v:.025})}, /* her swing: zubaa-sh */
+  hit:c=>{tone(120,.13,{sl:-80,v:.09});noise(.07,.12);swoosh(.12,.3,3500,350);if(c){tone(70,.2,{type:'sawtooth',sl:-35,v:.08});swoosh(.2,.35,8000,500,.03)}},kill:()=>tone(300,.14,{sl:-220}),hurt:()=>tone(130,.22,{type:'sawtooth',sl:-70,v:.07}),
   pick:()=>{tone(660,.06);tone(990,.08,{delay:.06})},rare:r=>[523,659,784,1046].slice(0,r+1).forEach((f,i)=>tone(f,.1,{delay:i*.08})),
   legend:()=>[392,523,659,784,1046,784,1046].forEach((f,i)=>tone(f,.13,{delay:i*.09,type:'triangle',v:.08})),
   bell:()=>{tone(880,.7,{type:'triangle',v:.05});tone(1318,.5,{type:'sine',v:.03})},door:()=>tone(200,.25,{sl:200}),dodge:()=>noise(.09,.03),
@@ -505,7 +542,7 @@ function hurt(d,src){if(pl.inv>0||pl.dg>0||state!=='dun')return;
 function strike(e,base,proc=true){if(room)room.lh=tick;let d=base??ST.atk,crit=false;if(ST.pen&&pl.hp<=ST.mhp/4)d*=3;if(proc&&Math.random()<ST.crit){d*=2;crit=true}if(run.cs.has('exec'))d*=2;
   d=Math.max(1,Math.round(d*(.85+Math.random()*.3)));e.hp-=d;e.fl=8;
   const c=center(pl),ec=center(e),a=Math.atan2(ec.y-c.y,ec.x-c.x),kp=e.ty==='pillar'?0:e.ty==='boss'||e.ty==='knight'?.5:2;e.kb={x:Math.cos(a)*kp,y:Math.sin(a)*kp,t:6};
-  floats.push({x:ec.x,y:e.y-2,s:(crit?'!':'')+d,t:30,k:3});SFX.hit();if(crit)shake=3;
+  floats.push({x:ec.x,y:e.y-2,s:(crit?'!':'')+d,t:30,k:3});SFX.hit(crit);if(crit)shake=3;
   if(ST.vamp){pl.va+=d*ST.vamp/100;while(pl.va>=1){pl.va--;heal(1)}}
   if(proc&&ST.bolt&&Math.random()<ST.bolt/100){const o=foes.filter(f=>f!==e&&!f.dead).sort((p,q)=>dist(center(p),ec)-dist(center(q),ec))[0];
     if(o&&dist(center(o),ec)<70){const oc=center(o);fx.push({k:'bolt',x1:ec.x,y1:ec.y,x2:oc.x,y2:oc.y,t:10});SFX.zap();strike(o,Math.ceil(ST.atk*.6),false)}}
@@ -694,7 +731,7 @@ function playerMove(noAtk){if(pl.mcd>0)pl.mcd--;if(pl.inv>0)pl.inv--;if(pl.acd>0
   if(pl.pull){move(pl,pl.pull.x,pl.pull.y);if(--pl.pull.t<=0)pl.pull=null;return}
   if(pl.dg>0){pl.dg--;move(pl,pl.dvx,pl.dvy);if(tick%2)parts.push({x:pl.x+3,y:pl.y+5,vx:0,vy:0,t:10,k:1});return}
 
-  if(!noAtk&&wantA&&pl.atk===0&&pl.acd<=0){ /* holding A keeps swinging at the weapon's own rate */pl.atk=12;pl.afx=pl.fx;pl.afy=pl.fy;pl.ad=pl.fx!==0?0:pl.fy<0?1:2;pl.acd=Math.round(20/ST.spd);pl.hits=new Set();SFX.swing()}
+  if(!noAtk&&wantA&&pl.atk===0&&pl.acd<=0){ /* holding A keeps swinging at the weapon's own rate */pl.atk=12;pl.afx=pl.fx;pl.afy=pl.fy;pl.ad=pl.fx!==0?0:pl.fy<0?1:2;pl.acd=Math.round(20/ST.spd);pl.hits=new Set();SFX.slash()}
   let sp=ST.spd*(run&&run.cs.has('slow')?.72:1);if(pl.atk>0)sp*=.5;
   if(dx&&dy)sp*=Math.SQRT1_2;pl.mv=!!(dx||dy);if(pl.mv){move(pl,dx*sp,dy*sp);pl.an++}}
 const TOPTS=()=>hasSave?['つづきから','はじめから','あそびかた']:['はじめから','あそびかた'];
@@ -1166,7 +1203,7 @@ function render(){R(0,0,W,H,0);TX=[];
   out.imageSmoothingEnabled=false;out.fillStyle=curPal()[0];out.fillRect(0,0,cv.width,cv.height);out.drawImage(buf,ox*S,oy*S,W*S,H*S);flushText(ox,oy);drawPuni()}
 
 /* ---------- page wiring ---------- */
-function toggleMute(){muted=!muted;toastMsg(muted?'音 OFF':'音 ON',60)}
+function toggleMute(){muted=!muted;toastMsg(muted?'音 OFF':'音 ON',60);if(muted)musStop()}
 if(document.fonts)document.fonts.load('32px "DotGothic16"').catch(()=>{});
 let last=performance.now(),acc=0;
 /* direct taps: put the cursor on the row under the finger (the A that follows then picks it). true = the tap was used up here */
@@ -1194,7 +1231,7 @@ function tapAt(x,y){if(dlg||wipe)return false;const inR=(x0,y0,w,h)=>x>=x0&&x<x0
     [28,80,130].forEach((px,c)=>{if(inR(px-24,116,48,13)){nm.y=6;nm.x=c}});return false}
   if(state==='dun'&&room&&room.rx&&room.cleared&&room.pick==null){[0,1,2].forEach(i=>{if(inR(20,H-32+i*9,120,9))room.sel=i});return false}
   return false}
-function loop(ts){requestAnimationFrame(loop);/* scheduled first: one bad frame must never stop the game */acc+=Math.min(100,ts-last);last=ts;while(acc>=1000/60){update();acc-=1000/60}render()}
+function loop(ts){requestAnimationFrame(loop);/* scheduled first: one bad frame must never stop the game */acc+=Math.min(100,ts-last);last=ts;while(acc>=1000/60){update();acc-=1000/60}musTick();render()}
 requestAnimationFrame(loop);
 }
 </script>
